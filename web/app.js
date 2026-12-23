@@ -56,7 +56,7 @@ async function toggle(k){
  if(old&&!calm.matches){folding=true;old.style.overflow='hidden';await move(old,[{height:old.offsetHeight+'px',opacity:1},{height:'0px',paddingTop:'0px',opacity:0}],150)?.finished.catch(()=>{});folding=false}
  const top=art()?.getBoundingClientRect().top,im0=art()?.querySelector('.thumb'),ph=im0?.getBoundingClientRect(),tx=art()?.querySelector('.txt')?.getBoundingClientRect();
  if(im0?.complete&&im0.naturalWidth<360)tiny.add(im0.getAttribute('src'));const wasPic=art()?.matches('.pic');
- const was=opened;opened=was===k?null:k;if(was&&was!==k)redraw(was);redraw(k);
+ const was=opened;opened=was===k?null:k;reading(opened);if(was&&was!==k)redraw(was);redraw(k);
  const now=art();if(!now)return;
  if(top!==undefined){$('feed').scrollTop+=now.getBoundingClientRect().top-top;
   // стрічка вже на самому верху й прокрутити нікуди: картка й усе під нею плавно під'їжджають
@@ -379,7 +379,7 @@ function drawNews(){
  if(hr!==null)all=all.filter(c=>c.items.some(inHr));
  hidden=all.filter(hid).length;if(!showHid)all=all.filter(c=>!hid(c));
  // гаряче й те, що дуже цікавить, стоїть вище, ніби воно на 6 годин новіше
- if(!q&&tab!==FC){const w=c=>+new Date(c.items[0].time)+(c.mood>0||c.hot?216e5:0)+(liked(c)?108e5:0)+(tab===ME?why(c).some(x=>x[0]==='law'||x[0]==='def'||x[0][0]==='w')?216e5:0:prio(c)?432e5:0);all.sort(hr!==null?(a,b)=>b.hot-a.hot||b.own-a.own||w(b)-w(a):(a,b)=>w(b)-w(a))}
+ if(!q&&tab!==FC){const w=c=>+new Date(c.items[0].time)+(c.mood>0||c.hot?216e5:0)+(liked(c)?108e5:0)+nearH(c)+(tab===ME?why(c).some(x=>x[0]==='law'||x[0]==='def'||x[0][0]==='w')?216e5:0:prio(c)?432e5:0);all.sort(hr!==null?(a,b)=>b.hot-a.hot||b.own-a.own||w(b)-w(a):(a,b)=>w(b)-w(a))}
  const n=[0,0,0,0];all.forEach(c=>n[cLevel(c)]++);
  put($('bar'),[3,2,1,0].filter(l=>n[l]).map(l=>`<i class="${LK[l]}" style="flex:${n[l]}"></i>`).join(''));
  put($('legend'),[3,2,1,0].filter(l=>n[l]||lv===l).map(l=>`<button class="${LK[l]}" data-l="${l}" aria-pressed="${lv===l}"><span><b>${n[l]}</b> ${LN[l]}</span></button>`).join(''));
@@ -387,10 +387,10 @@ function drawNews(){
  const old=S.news.filter(c=>!c.items[0].fc).at(-1);
  // головна новина з великим фото: про неї пише найбільше видань за останні години
  lead=null;
- if(tab!==FC&&!q&&lv===null&&hr===null){let best=0;for(const c of l){const h=(Date.now()-new Date(c.items[0].time))/36e5;if(c.mood<0||!c.own||h>10||!photo(c,true)&&c.heat<100)continue;const s=3*c.own+cLevel(c)+(c.mood>0?3:0)+(liked(c)?2:0)+2*c.hot+(prio(c)?4:0)+(c.heat>=100?1e3:0)-h/2;if(s>best){best=s;lead=key(c)}}
+ if(tab!==FC&&!q&&lv===null&&hr===null){let best=0;for(const c of l){const h=(Date.now()-new Date(c.items[0].time))/36e5;if(c.mood<0||!c.own||h>10||!photo(c,true)&&c.heat<100)continue;const s=3*c.own+cLevel(c)+(c.mood>0?3:0)+(liked(c)?2:0)+2*near(c)+2*c.hot+(prio(c)?4:0)+(c.heat>=100?1e3:0)-h/2;if(s>best){best=s;lead=key(c)}}
   if(lead){const i=l.findIndex(c=>key(c)===lead);l.unshift(l.splice(i,1)[0])}}
  // лінія там, де закінчується нове від минулого разу
- let cut=q||tab===FC||lv!==null||hr!==null?-1:l.findIndex(c=>key(c)!==lead&&!(c.mood>0)&&!c.hot&&!liked(c)&&!prio(c)&&new Date(c.items[0].time)<new Date(S.seen));if(cut<=(lead?1:0))cut=-1;
+ let cut=q||tab===FC||lv!==null||hr!==null?-1:l.findIndex(c=>key(c)!==lead&&!(c.mood>0)&&!c.hot&&!liked(c)&&!prio(c)&&!nearH(c)&&new Date(c.items[0].time)<new Date(S.seen));if(cut<=(lead?1:0))cut=-1;
  const watched=cfg.wt.some(w=>w.toLowerCase()===q.toLowerCase());
  const chips=wc.size?`<div class="kinds mine">${[...wc].sort((a,b)=>b[1][1]-a[1][1]).map(([k,[t,n]])=>`<button data-mw="${esc(k)}" aria-pressed="${k===mw}">${esc(t)} <small>${n}</small></button>`).join('')}</div>`:'';
  paint(chips+(only?`<div class="check"><span>Лише новини від ${esc(only)}</span><button id="unonly">Показати всі новини</button></div>`:q?`<div class="check">${watched?'<span>Ти стежиш за цією темою. Прибрати можна в налаштуваннях.</span>':'<button id="watchq">Стежити за цією темою</button>'}</div>`+askRow('','Запитати ШІ, чи це правда:'):hr!==null?`<div class="check"><span>Новини за ${hrName(hr)}, спершу найголовніші</span><button id="allhr">Показати весь день</button></div>`:tab!==FC&&!S.tastes.length&&S.news.length?'<p class="tip">Потягни новину вправо, якщо тема дуже цікава, або вліво, якщо не цікава.</p>':'')+(tab===FC&&l.length?'<p class="tip">Тут редакції, які перевіряють чутки, розповідають, що виявилося неправдою.</p>'+VERD.map(([k,t,w])=>{const g=l.filter(c=>c.items.find(i=>i.fc).fc===k);return g.length?`<h3 class="prh ${k}">${t} <small>${w}</small></h3>`+g.map(card).join(''):''}).join(''):l.slice(0,shown).map((c,i)=>(i===cut?'<p class="seen"><span>Вище нове, далі те, що вже було</span></p>':'')+card(c)).join('')+(tab!==FC&&l.length>shown?'<button class="wide" id="more">Показати ще</button>':'')
@@ -403,6 +403,38 @@ const slotName=d=>{const t=new Date(d.slot),n=new Date(),y=new Date();y.setDate(
 /* ---------- преса: від кого новини цікаві ---------- */
 // важливе для українця в Польщі: що саме, вирішує програма (Sources.Prio), а чи показувати вище, користувач
 const ME='Для мене',PRIO={law:'Українцям у Польщі',def:'Захист Польщі'},prio=c=>{const p=cfg.prio??[];return p.length&&c.mood>=0?c.items.map(i=>i.p).find(x=>x&&p.includes(x))??'':''};
+/* ---------- вчиться з того, що людина відкриває. Усе лежить лише на цьому пристрої ---------- */
+const DULL=new Set('може можут через після проти перед також який якої якого яких яким якщо коли щоби цього цьому тепер зараз більше менше майже понад близьк серед стали стало стане буде будуть було були чому тому тільки лише нових новий нова нове нові новини перший перша перше першу другий роки років року роках день днів тижд тижня місяц люди людей людин заявив заявил заяви сказав розпов повідо назвав назвал показа отрима відбул почала почали хочут хоче треба потріб свого свої своїх своєї своєю інших інший інші дуже знову поки поруч навкол можна варто разом кожен одного одна один двох трьох чотир грудня січня справ питан тисяч мільйо мільяр відео фото онлай оновле допомо'.split(' '));
+let opens=[];try{opens=JSON.parse(localStorage.opens??'[]').filter(o=>o.u&&Array.isArray(o.w))}catch{}
+const learns=()=>localStorage.learn!=='0',keepOpens=()=>{try{localStorage.opens=JSON.stringify(opens)}catch{}};
+const stems=c=>[...new Set((norm(c.items.slice(0,3).map(i=>i.uk||i.t).join(' ')).match(/[\p{L}\d]{4,}/gu)??[]).filter(w=>!/^\d+$/.test(w)&&!DULL.has(w.slice(0,6))).map(w=>w.slice(0,w.length>7?6:5)))];
+// v: 1 розгорнув і почитав, 2 відкрив статтю
+function opensAdd(c,v){
+ if(!c||!learns()||c.mood<0)return;
+ const u=key(c),was=opens.find(o=>o.u===u);
+ if(was)was.v=Math.max(was.v,v);else opens=[{u,t:Date.now(),v,w:stems(c),top:c.top},...opens].slice(0,150);
+ keepOpens()}
+let like=new WeakMap();
+// оцінку рахуємо, лише коли стрічка й так перемальовується наново: інакше новини стрибали б під пальцем
+function study(){
+ like=new WeakMap();const now=Date.now();opens=opens.filter(o=>now-o.t<21*864e5);if(!learns()||!opens.length||!S)return;
+ const st=new Map(),df=new Map(),N=S.news.length;for(const c of S.news){const s=stems(c);st.set(c,s);for(const w of s)df.set(w,(df.get(w)??0)+1)}
+ // слово, яке є всюди, ні про що не говорить; рідкісне важить більше
+ const rare=w=>{const d=df.get(w)??0;return d>Math.max(3,N*.03)?0:Math.log(N/(1+d))},by=new Map();
+ opens.forEach((o,i)=>{for(const w of o.w)if(rare(w)>0)(by.get(w)??by.set(w,[]).get(w)).push(i)});
+ const force=opens.map(o=>o.v*.5**((now-o.t)/6048e5)),read=new Set(opens.map(o=>o.u));
+ // розділи, які людина відкриває частіше, ніж вони трапляються
+ const tb={};if(opens.length>=8)for(const t of S.topics){const a=opens.filter(o=>o.top?.includes(t)).length/opens.length,b=S.news.filter(c=>c.top.includes(t)).length/N;if(a>=.2&&b)tb[t]=Math.max(0,Math.min(1,(a/b-1.5)/1.5))}
+ for(const c of S.news){
+  if(c.mood<0||c.items.some(i=>read.has(i.u)))continue;
+  const hit=new Map();let s=0;for(const w of st.get(c)){const l=by.get(w);if(!l)continue;for(const i of l){const h=hit.get(i)??[0,0];h[0]++;h[1]+=rare(w);hit.set(i,h)}if(l.length>=3)s+=rare(w)}
+  for(const [i,[n,x]] of hit)if(n>=2&&x>=10.5)s+=x*force[i];
+  const near=s>=5?Math.min(1,s/25):0,top=Math.max(0,...c.top.map(t=>tb[t]??0));
+  if(near||top)like.set(c,{near,add:near*216e5+top*72e5})}
+}
+const near=c=>like.get(c)?.near??0,nearH=c=>like.get(c)?.add??0;
+let dwell=0;const reading=k=>{clearTimeout(dwell);if(k)dwell=setTimeout(()=>{if(opened===k&&!document.hidden)opensAdd(byKey(k),1)},4000)};
+const withLink=u=>S.news.find(c=>c.items.some(i=>i.u===u));
 // чому новина на вкладці «Для мене»: список [ключ, підпис]
 const FUN='Ігри й кіно',onlyPlay=c=>c.top.length>0&&c.top.every(t=>t===FUN);
 let whyKey='',whys=new WeakMap(),mw=null;
@@ -416,6 +448,7 @@ function why(c){
   for(const g of cfg.reg??[])if(c.items.some(i=>i.r===g))r.push(['r:'+g,S.regions?.[g]??g]);
   if(liked(c))r.push(['press','Цікаві видання']);
   whys.set(c,r)}
+ if(near(c))r=[...r,['like','Схоже на те, що ти відкриваєш']];
  return c.mood>0?[...r,['mood','Схоже на цікаве']]:r}
 const wtHit=c=>cfg.wt.length>0&&why(c).some(x=>x[0][0]==='w'&&x[0][1]===':');
 const liked=c=>c.items.some(i=>cfg.press[i.s]>0);
@@ -502,7 +535,7 @@ $('list').onclick=e=>{
  if(e.target.id==='hid'){showHid=!showHid;return drawNews()}
  const p=e.target.closest('[data-press]');if(p){const n=p.dataset.n,v=+p.dataset.press;if(cfg.press[n]===v)delete cfg.press[n];else cfg.press[n]=v;save();return [...$('list').querySelectorAll('[data-press]')].find(b=>b.dataset.n===n&&+b.dataset.press===v)?.focus({preventScroll:true})}
  const on=e.target.closest('[data-only]');if(on){$('q').value=q=on.dataset.only;return go('Усі')}
- const u=e.target.closest('[data-u]');if(u)return post({t:'open',u:u.dataset.u});
+ const u=e.target.closest('[data-u]');if(u){opensAdd(withLink(u.dataset.u),2);return post({t:'open',u:u.dataset.u})}
  const s=e.target.closest('[data-ask]');if(s){const c=[...S.news,...S.digests.flatMap(d=>d.news),...kept].find(c=>key(c)===s.dataset.for);return post({t:'ask',to:s.dataset.ask,text:c?askNews(c):askText(q)})}
  const mk=e.target.closest('[data-mark]');if(mk)return mark(mk);
  const g=e.target.closest('[data-dig]');if(g){dig=+g.dataset.dig;opened=null;drawNews();enter($('list').querySelector('.digest'));return $('list').querySelector('[data-dig][aria-pressed=true]').focus()}
@@ -522,7 +555,7 @@ function mark(b,c=(tab===DG?S.digests[dig].news:tab===SV?kept:S.news).find(c=>ke
 // тло, погода й полум'я рухаються 10 секунд після відкриття чи наведення: безперервний рух коштує чверть ядра процесора
 let rest=0;const live=()=>{clearTimeout(rest);document.body.classList.add('live');rest=setTimeout(()=>document.body.classList.remove('live'),1e4)};
 document.addEventListener('pointerover',e=>{if(e.target.closest?.('#rail,#week,.story.hot,.map'))live()});live();
-function go(t){live();tab=t;hr=null;spot=kd=null;showHid=false;if(t===SV)kept=[...S.saved];lv=null;opened=null;shown=40;view('feed');drawNews();$('feed').scrollTop=0;enter($('list'))}
+function go(t){live();tab=t;hr=null;spot=kd=null;showHid=false;if(t===SV)kept=[...S.saved];lv=null;opened=null;shown=40;study();view('feed');drawNews();$('feed').scrollTop=0;enter($('list'))}
 $('rail').onclick=e=>{const b=e.target.closest('[data-t]');if(b)go(b.dataset.t)};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){go(b.dataset.t);$('tabs').querySelector('[aria-pressed=true]').focus()}};
 $('legend').onclick=e=>{const b=e.target.closest('[data-l]');if(b){const l=+b.dataset.l;lv=lv===l?null:l;drawNews();enter($('list'));$('legend').querySelector(`[data-l="${l}"]`)?.focus()}};
@@ -568,9 +601,12 @@ function drawSet(){
  $('wts').innerHTML=cfg.wt.map((w,i)=>`<div class="chan">${esc(w)}<button data-i="${i}" aria-label="Прибрати ${esc(w)}">Прибрати</button></div>`).join('');
  if(!$('digt').contains(document.activeElement)){$('dig1').value=cfg.dig[0]??'10:00';$('dig2').value=cfg.dig[1]??cfg.dig[0]??'23:00'}
  $('tastes').innerHTML=S.tastes.map(t=>`<div class="chan"><span>${esc(t.t)}<small class="${t.good?'gain':'loss'}">${t.good?'Дуже цікаво':'Не цікаво'}</small></span><button data-u="${esc(t.u)}" aria-label="Прибрати позначку: ${esc(t.t)}">Прибрати</button></div>`).join('')||'<p>Поки нічого не позначено. Потягни новину в стрічці вправо або вліво.</p>';
+ $('learn').checked=learns();$('lrn').hidden=!opens.length;$('lrnn').textContent='Запам\'ятовано: '+pieces(opens.length);
  const src=[...S.sources,...cfg.ch.map(c=>({n:c,w:'Telegram-канал, рейтингу немає'}))];
  put($('setrel'),src.map(s=>`<div class="rel">${bars(s.n)}<span>${esc(s.n)}<small>${esc(s.w)}</small></span><select data-n="${esc(s.n)}" aria-label="Оцінка: ${esc(s.n)}"><option value="">Авто</option>${[3,2,1].map(v=>`<option value="${v}" ${cfg.rel[s.n]===v?'selected':''}>${LV[v]}</option>`).join('')}</select></div>`).join(''));
 }
+$('learn').onchange=e=>{localStorage.learn=e.target.checked?'1':'0';study();drawNews()};
+$('lrnx').onclick=()=>{opens=[];keepOpens();study();drawNews();drawSet();$('learn').focus()};
 $('tastes').onclick=e=>{const b=e.target.closest('[data-u]');if(b){const u=b.dataset.u,c=S.news.find(c=>c.items.some(i=>i.u===u));S.tastes=S.tastes.filter(t=>t.u!==u);if(c)c.mood=0;post({t:'taste',u,v:0});drawSet()}};
 $('kc').innerHTML=['USD','EUR','GBP','CHF'].map(c=>`<option>${c}</option>`).join('');
 $('kanform').onsubmit=e=>{e.preventDefault();
@@ -684,7 +720,7 @@ $('tale').onpointerdown=e=>{hold(true);if(T)T.at=Date.now()};$('tale').onpointer
 $('tale').onpointerover=e=>{if(e.target.closest('.tbody'))hold(true)};$('tale').onpointerout=e=>{if(e.target.closest('.tbody')&&!e.relatedTarget?.closest?.('.tbody'))hold(false)};
 $('tale').onclick=e=>{if(!T)return;const c=T.list[T.i],g=e.target.closest('[data-go]');
  if(g){const d=+g.dataset.go;if(!d)return endTale();if(e.detail&&Date.now()-T.at>400)return;return step(d)} // довге натискання лише зупиняє час
- const u=e.target.closest('[data-u]');if(u)return post({t:'open',u:u.dataset.u});
+ const u=e.target.closest('[data-u]');if(u){opensAdd(withLink(u.dataset.u),2);return post({t:'open',u:u.dataset.u})}
  const mk=e.target.closest('[data-mark]');if(mk)return mark(mk,c);
  if(e.target.closest('[data-feed]')){endTale();jump({to:'card',v:key(c)})}};
 function taleKey(e){if(e.key==='Escape')endTale();else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if(e.key===' '&&!e.target.closest('.tact')){e.preventDefault();hold(T.run?.playState==='running')}}
@@ -750,7 +786,7 @@ window.chrome.webview.addEventListener('message',e=>{
  const m=e.data;
  if(m.t==='state'){
   if(cfg&&(m.cfg.rev??0)<(cfg.rev??0))m.cfg=cfg;
-  S=m;cfg=m.cfg;work();clearTimeout(warming);warming=setTimeout(warm,1500);
+  S=m;cfg=m.cfg;work();if(!opened)study();clearTimeout(warming);warming=setTimeout(warm,1500);
   // не перемальовуємо форму, поки людина в неї пише
   const a=document.activeElement,typing=['ba','bp','bc','alv','aldir'].includes(a?.id);
   if(typing&&!busy&&!drag?.under){drawNews()}else draw();

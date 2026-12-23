@@ -91,21 +91,10 @@ addEventListener('DOMContentLoaded',()=>{
  f.addEventListener('touchstart',e=>{y0=f.scrollTop<=0&&e.touches.length===1?e.touches[0].clientY:null;x0=e.touches[0].clientX;d=0},{passive:true});
  f.addEventListener('touchmove',e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;if(Math.abs(e.touches[0].clientX-x0)>Math.abs(dy)&&d===0){y0=null;return}d=f.scrollTop<=0?Math.max(0,Math.min(90,dy*.45)):0;b.style.height=d+'px';b.style.opacity=Math.min(1,d/60)},{passive:true});
  const done=()=>{if(y0===null)return;y0=null;b.classList.add('back');b.style.height='';b.style.opacity='';setTimeout(()=>b.classList.remove('back'),220);if(d>=60)el('refresh').click();d=0};
- // гортаєш новини вниз: погода на тиждень ховається, угору: повертається
- const w=el('week');let was=0,run=0,busy=0,tm=0;
- const sky2=away=>{
-  if(w.classList.contains('away')===away)return;clearTimeout(tm);busy=Date.now()+320;run=0;
-  if(away){w.style.maxHeight=w.offsetHeight+'px';void w.offsetHeight;w.classList.add('away');w.style.maxHeight='0px'}
-  else{w.classList.remove('away');w.style.maxHeight=w.scrollHeight+'px';tm=setTimeout(()=>w.style.maxHeight='',300)}
- };
- f.addEventListener('scroll',()=>{
-  const max=f.scrollHeight-f.clientHeight,y=Math.max(0,Math.min(max,f.scrollTop)),d=y-was;was=y;
-  if(y<8)return sky2(false);
-  if(Date.now()<busy)return;
-  run=d*run<0?d:run+d;
-  if(run>24&&y>40&&!w.hidden&&max>w.offsetHeight+160)sky2(true);else if(run<-90)sky2(false);
- },{passive:true});
- el('quick').addEventListener('click',e=>{if(e.target.closest('[data-c=""]'))sky2(false)});
+ // погода лежить у самій стрічці: їде вгору разом із новинами, а вкладки зачіпаються зверху. Нічого не стискається, тож нічого й не смикається
+ const st=document.createElement('div');st.id='stick';st.append(el('tabs'));f.prepend(el('week'),st);
+ const edge=()=>f.classList.toggle('moved',f.scrollTop>el('week').offsetHeight+8);f.addEventListener('scroll',edge,{passive:true});
+ el('quick').addEventListener('click',e=>{if(e.target.closest('[data-c=""]')&&f.scrollTop>0)f.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
  f.addEventListener('touchend',done);f.addEventListener('touchcancel',done);
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)set('seen',new Date().toISOString());else if(Date.now()-at>3e5)load()});

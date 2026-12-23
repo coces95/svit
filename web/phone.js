@@ -1,6 +1,7 @@
 'use strict';
 /* «Світ» на телефоні: замість програми Windows дані дає файл state.json, а все особисте лежить лише в пам'яті цього телефона */
 (()=>{
+window.svitDirect=true;
 const hear=[],say=m=>hear.forEach(f=>f({data:m})),el=id=>document.getElementById(id);
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('svit.'+k))??d}catch{return d}},set=(k,v)=>{try{localStorage.setItem('svit.'+k,JSON.stringify(v));return true}catch{return false}};
 const HOME={name:'Варшава',lat:52.23,lon:21.01};

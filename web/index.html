@@ -537,6 +537,22 @@ input,select{font-size:16px!important}
 #week{overflow:hidden;transition:max-height .26s ease,opacity .2s,margin .26s ease,padding .26s ease,visibility .26s}
 #week.away{opacity:0;visibility:hidden;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;min-height:0!important;border-width:0!important}
 @media(prefers-reduced-motion:reduce){#week{transition:none}}
+
+/* у стрічці текст на 30% менший; у розгорнутій новині лишається звичайним, щоб було зручно читати */
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead) strong{font-size:11.2px;line-height:1.32}
+.story:not(:has([aria-expanded=true])):not(#x).lead strong{font-size:14px;line-height:1.28}
+.story:not(:has([aria-expanded=true])):not(#x) :is(.lede,.status,.hotl,.by small,.by .who){font-size:11px}
+.story:not(:has([aria-expanded=true])):not(#x) .by{height:20px;gap:6px;margin-bottom:3px}
+.story:not(:has([aria-expanded=true])):not(#x) .by>:first-child{transform:scale(.84);transform-origin:0 50%;margin-right:-4px}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead) .open-btn{padding:10px 14px 20px}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead) .thumb{width:96px;height:66px;border-radius:12px}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .txt::before{width:94px;height:68px}
+/* вогник і його градуси внизу праворуч */
+.story:not(:has([aria-expanded=true])):not(#x) .flame{position:absolute;right:13px;bottom:17px;margin:0;z-index:1}
+.story:not(:has([aria-expanded=true])):not(#x) .deg{position:absolute;right:35px;bottom:19px;margin:0;vertical-align:0;font-size:10px;line-height:1}
+.story:not(:has([aria-expanded=true])):not(#x).lead :is(.flame,.deg){margin-bottom:6px}
+.story:not(:has([aria-expanded=true])):not(#x).hot:not(.lead) strong::after{content:"";display:inline-block;width:46px;height:1px}
+.story:not(:has([aria-expanded=true])):not(#x).hot.lead .lede,.story:not(:has([aria-expanded=true])):not(#x).hot.lead:not(:has(.lede)) strong{padding-right:52px}
 </style></head>
 <body>
 <main class="panel" id="panel" aria-label="Світ">

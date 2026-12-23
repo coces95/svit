@@ -644,6 +644,12 @@ body:has(#q:not(:placeholder-shown)) :is(#week,#fx,#my){display:none!important}
 @media(prefers-reduced-motion:reduce){#etc,.etcs{animation:none!important}}
 #relbox summary{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 18px;border-radius:23px;background:var(--card);font-weight:600;list-style:none;cursor:pointer}
 #relbox summary::-webkit-details-marker{display:none}#relbox[open] summary{margin-bottom:8px}#relbox[open] summary svg{transform:rotate(180deg)}
+
+/* три публікації, решта за кнопкою */
+.allsrc{display:block;width:100%;min-height:38px;margin:8px 0;border-radius:19px;text-align:center;background:rgba(255,255,255,.12);font-size:13px;font-weight:600}
+/* сайт ще довантажується: тло вже біле, щоб темний текст читався, а напис унизу */
+#read.soon iframe{background:#fff}
+#read.soon:not(.ready) .rb p{z-index:1;inset:auto 0 24px;width:max-content;max-width:86%;margin:0 auto;padding:10px 18px;border-radius:21px;background:#2c2c2c;color:#fff;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.3);pointer-events:none}
 </style></head>
 <body>
 <main class="panel" id="panel" aria-label="Світ">

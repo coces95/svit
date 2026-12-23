@@ -1,0 +1,75 @@
+'use strict';
+/* «Світ» на телефоні: замість програми Windows дані дає файл state.json, а все особисте лежить лише в пам'яті цього телефона */
+(()=>{
+const hear=[],say=m=>hear.forEach(f=>f({data:m})),el=id=>document.getElementById(id);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('svit.'+k))??d}catch{return d}},set=(k,v)=>{try{localStorage.setItem('svit.'+k,JSON.stringify(v));return true}catch{return false}};
+const HOME={name:'Варшава',lat:52.23,lon:21.01};
+let raw=null,loading=false,weather=get('weather',null),bad=[],at=0;
+// ---------- що цікаво: схожі заголовки впізнаємо за спільними коренями слів ----------
+const roots=c=>new Set((c.items.slice(0,3).map(i=>(i.uk||'')+' '+i.t).join(' ').toLowerCase().match(/\p{L}{4,}/gu)??[]).map(w=>w.slice(0,5)));
+const alike=(a,b)=>{let n=0;for(const x of a)if(b.has(x))n++;return n>=3&&n/Math.min(a.size,b.size)>=.4};
+function build(){
+ const s=JSON.parse(raw),mine=get('cfg',null),t=get('tastes',[]).map(x=>({...x,r:new Set(x.r)}));
+ s.cfg={...s.cfg,city:{...HOME},...mine,ch:s.cfg.ch,all:s.cfg.all,kan:{},al:[],wt:[]};if(s.cfg.src==='kan')s.cfg.src='mill';
+ const off=n=>s.cfg.press[n]<0,news=[];
+ for(const c of s.news){
+  if(c.items.some(i=>off(i.s))){c.items=c.items.filter(i=>!off(i.s));if(!c.items.length)continue;c.own=Math.min(c.own,new Set(c.items.filter(i=>!i.tg).map(i=>i.s)).size)}
+  const own=t.find(x=>c.items.some(i=>i.u===x.u));c.mood=0;
+  if(own)c.mood=own.good?1:-1;else if(t.length){const r=roots(c),x=t.find(x=>alike(r,x.r));if(x)c.mood=x.good?1:-1}
+  news.push(c)}
+ return {...s,news,saved:get('saved',[]),tastes:t.map(({u,t,good})=>({u,t,good})),seen:get('seen',s.seen),fired:{},keyBusy:false,weather,loading,errors:[...s.errors.filter(e=>e!=='Погода'),...bad],trends:s.cfg.hype?s.trends:[]};
+}
+const push=()=>{if(raw)say(build())};
+// ---------- новини ----------
+async function load(ask){
+ if(loading)return;loading=true;if(ask)push();
+ try{const r=await fetch('state.json',{cache:'no-cache'});if(!r.ok)throw 0;const t=await r.text();JSON.parse(t);raw=t;at=Date.now();bad=[];try{(await caches.open('svit-1')).put('state.json',new Response(t))}catch{}}catch{bad=['Інтернет']}
+ loading=false;push();sky();
+ if(ask&&!bad.length)setTimeout(()=>{const s=el('state');if(raw&&!s.hidden)s.textContent='Новини від '+new Date(JSON.parse(raw).newsAt).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})},1000);
+}
+// ---------- погода: телефон питає сам, для міста з налаштувань ----------
+async function sky(){
+ const c={...HOME,...get('cfg',{}).city},k=c.lat+','+c.lon;if(weather?.k===k&&Date.now()-weather.t<18e5)return;
+ try{
+  const r=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(+c.lat).toFixed(2)}&longitude=${(+c.lon).toFixed(2)}&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7&models=icon_seamless,ecmwf_ifs`)).json();
+  const M=['_icon_seamless','_ecmwf_ifs'],v=(e,k,i)=>M.map(m=>e[k+m]?.[i]).filter(x=>typeof x==='number'),mix=(e,k,i)=>{const l=v(e,k,i);return l.length?Math.round(l.reduce((a,b)=>a+b)/l.length*10)/10:null},one=(e,k,i)=>v(e,k,i)[0]??0,d=r.daily,h=r.hourly;
+  weather={k,t:Date.now(),now:r.current.temperature_2m,code:r.current.weather_code,day:!!r.current.is_day,at:r.current.time,
+   days:d.time.map((t,i)=>[t,one(d,'weather_code',i),mix(d,'temperature_2m_max',i),mix(d,'temperature_2m_min',i)]).filter(x=>x[2]!==null&&x[3]!==null),
+   hours:h.time.map((t,i)=>[t,mix(h,'temperature_2m',i),one(h,'weather_code',i),Math.round(mix(h,'precipitation_probability',i)??0),mix(h,'wind_speed_10m',i)??0,one(h,'is_day',i)]).filter(x=>x[1]!==null)};
+  set('weather',weather);push();
+ }catch{}
+}
+async function cities(q){
+ const seen=new Set(),list=[];
+ for(const lang of ['uk','pl'])try{const r=await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=${lang}`)).json();for(const x of r.results??[])if(!seen.has(x.id)){seen.add(x.id);list.push({name:x.name,lat:x.latitude,lon:x.longitude,where:[x.admin1,x.country].filter(Boolean).join(', ')})}}catch{}
+ say({t:'cities',q,list:list.slice(0,6)});
+}
+const clusters=()=>{const s=JSON.parse(raw);return [...s.news,...s.digests.flatMap(d=>d.news)]},last=c=>c.items[c.items.length-1].u;
+const DO={
+ async ready(){try{raw=await (await caches.match('state.json'))?.text()??null}catch{}if(raw)push();say({t:'shown'});load()},
+ refresh(){load(true)},
+ open(m){if(/^https?:/.test(m.u))window.open(m.u,'_blank','noopener')},
+ ask(m){navigator.clipboard?.writeText(m.text).catch(()=>say({t:'copyfail'}));window.open(m.to==='gemini'?'https://gemini.google.com/app':'https://claude.ai/new','_blank','noopener')},
+ save(m){let l=get('saved',[]);if(m.on){const c=clusters().find(c=>last(c)===m.u);if(c&&!l.some(x=>last(x)===m.u))l=[c,...l].slice(0,200)}else l=l.filter(c=>last(c)!==m.u);set('saved',l)},
+ taste(m){const l=get('tastes',[]).filter(t=>t.u!==m.u);if(m.v){const c=clusters().find(c=>c.items.some(i=>i.u===m.u));if(c)l.unshift({u:m.u,t:c.items[0].uk||c.items[0].t,good:m.v>0,r:[...roots(c)]})}set('tastes',l.slice(0,300));setTimeout(push,400)},
+ cfg(m){const old=get('cfg',{}).city;set('cfg',m.cfg);push();if(old?.lat!==m.cfg.city?.lat)sky()},
+ city(m){cities(m.q)}
+};
+window.chrome??={};window.chrome.webview={postMessage(m){m=JSON.parse(JSON.stringify(m));m.t==='open'||m.t==='ask'?DO[m.t](m):setTimeout(()=>DO[m.t]?.(m),0)},addEventListener(_,f){hear.push(f)}};
+// ---------- телефонні дрібниці ----------
+addEventListener('DOMContentLoaded',()=>{
+ // у налаштуваннях лишаємо тільки те, що працює на телефоні
+ const hide=/Kantor|Теми, за якими|Telegram-канали|^Дайджест|Термінове|^Програма/;let off=false;
+ for(const e of [...el('settings').children]){if(e.tagName==='H3')off=hide.test(e.textContent.trim());if(off&&!e.matches('.about'))e.hidden=true;if(e.id==='sidebox'){off=false;e.hidden=false}}
+ for(const p of el('settings').querySelectorAll('p')){if(/Перекладає сам комп/.test(p.textContent))p.textContent='Перекладає комп\'ютер, тому бувають помилки, особливо в прізвищах. Оригінал видно, коли розгорнеш новину.';p.childNodes.forEach(n=>{if(n.nodeType===3)n.data=n.data.replace('на цьому комп\'ютері','на цьому телефоні')})}
+ // потягни вниз, щоб оновити
+ const f=el('feed'),b=document.createElement('div');b.id='pull';b.innerHTML='<i class="spin"></i>';el('feed').before(b);let y0=null,x0=0,d=0;
+ f.addEventListener('touchstart',e=>{y0=f.scrollTop<=0&&e.touches.length===1?e.touches[0].clientY:null;x0=e.touches[0].clientX;d=0},{passive:true});
+ f.addEventListener('touchmove',e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;if(Math.abs(e.touches[0].clientX-x0)>Math.abs(dy)&&d===0){y0=null;return}d=f.scrollTop<=0?Math.max(0,Math.min(90,dy*.45)):0;b.style.height=d+'px';b.style.opacity=Math.min(1,d/60)},{passive:true});
+ const done=()=>{if(y0===null)return;y0=null;b.classList.add('back');b.style.height='';b.style.opacity='';setTimeout(()=>b.classList.remove('back'),220);if(d>=60)el('refresh').click();d=0};
+ f.addEventListener('touchend',done);f.addEventListener('touchcancel',done);
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)set('seen',new Date().toISOString());else if(Date.now()-at>3e5)load()});
+setInterval(()=>{if(!document.hidden&&Date.now()-at>6e5)load()},6e4);
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+})();

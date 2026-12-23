@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; style-src 'unsafe-inline'; img-src 'self' https:"><title>Світ</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#272727"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Світ"><link rel="apple-touch-icon" href="logo.png"><link rel="manifest" href="manifest.webmanifest">
+<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; style-src 'unsafe-inline'; frame-src https:; img-src 'self' https:"><title>Світ</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#272727"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Світ"><link rel="apple-touch-icon" href="logo.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="logo.png"><style>
 @property --g1{syntax:'<color>';inherits:true;initial-value:#2d78a8}
 @property --g2{syntax:'<color>';inherits:true;initial-value:#a4552f}
@@ -553,6 +553,19 @@ input,select{font-size:16px!important}
 .story:not(:has([aria-expanded=true])):not(#x).lead :is(.flame,.deg){margin-bottom:6px}
 .story:not(:has([aria-expanded=true])):not(#x).hot:not(.lead) strong::after{content:"";display:inline-block;width:46px;height:1px}
 .story:not(:has([aria-expanded=true])):not(#x).hot.lead .lede,.story:not(:has([aria-expanded=true])):not(#x).hot.lead:not(:has(.lede)) strong{padding-right:52px}
+
+/* стаття всередині «Світу» */
+#read{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;background:#272727;transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.8,.3,1)}
+#read.on{transform:none}#read.drag{transition:none}
+#read header{flex:none;display:flex;align-items:center;gap:12px;padding:calc(var(--st) + 6px) 14px 8px;touch-action:none}
+#read b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:15px}
+#read header button{flex:none;height:36px;border-radius:18px;background:#3a3a3a;color:#fff}
+#read .rx{width:36px;display:grid;place-items:center;margin-right:42px}#read .ro{padding:0 14px;font-size:13px}
+#read .rb{position:relative;flex:1;min-height:0;border-radius:18px 18px 0 0;overflow:hidden;background:#323232}
+#read .rb p{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;margin:0;padding:0 30px;text-align:center;color:#d0d0d0;font-size:14px}
+#read iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .2s}
+#read.soon iframe{opacity:1}#read.ready iframe{opacity:1;background:#fff}#read.ready .rb p{display:none}
+@media(prefers-reduced-motion:reduce){#read,#read iframe{transition:none}}
 </style></head>
 <body>
 <main class="panel" id="panel" aria-label="Світ">

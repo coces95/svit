@@ -362,7 +362,7 @@ const papers=n=>n%10===1&&n%100!==11?'видання':n%10>1&&n%10<5&&(n%100<12|
 const RULES='Знайди в інтернеті незалежні джерела й порівняй їх. Почни з одного слова: ПРАВДА, ЧАСТКОВО, ФЕЙК або НЕВІДОМО. Далі 3–5 простих речень українською: що підтверджено, що ні, хто першим це повідомив. Дай посилання. Якщо доказів бракує, так і скажи, не вгадуй.';
 const askNews=c=>'Перевір, чи правдива ця новина.\n\n«'+c.items[0].t+'»\n'+(c.items[0].d?c.items[0].d+'\n':'')+'\nДе я це побачив:\n'+c.items.slice(0,6).map(i=>'- '+i.s+(i.tg?' (Telegram)':'')+', '+new Date(i.time).toLocaleString('uk-UA',{dateStyle:'short',timeStyle:'short'})+': '+i.u).join('\n')+'\n\n'+RULES;
 const askText=s=>'Перевір, чи це правда: «'+s+'»\n\nСьогодні '+new Date().toLocaleDateString('uk-UA')+'. '+RULES;
-const askRow=(k,label)=>`<div class="check"><span>${label}</span><button data-ask="claude" data-for="${esc(k)}">Claude</button><button data-ask="gemini" data-for="${esc(k)}">Gemini</button><small>Запитання скопіюється саме. У чаті натисни Ctrl+V і надішли.</small></div>`;
+const askRow=(k,label)=>`<div class="check"><span>${label}</span><button data-ask="claude" data-for="${esc(k)}">Claude</button><button data-ask="gemini" data-for="${esc(k)}">Gemini</button><small>Запитання скопіюється саме. ${window.svitDirect?'У чаті затримай палець у полі, вибери «Вставити» й надішли.':'У чаті натисни Ctrl+V і надішли.'}</small></div>`;
 // щоб «Київ» знаходив «Києва», а «війна» знаходила «війни»
 const norm=s=>s.toLowerCase().replace(/київ/g,'києв').replace(/харків/g,'харков').replace(/львів/g,'львов');
 function drawNews(){
@@ -489,7 +489,8 @@ const hotLine=c=>`${c.heat?`<span class="deg">${c.heat}°</span> `:''}${c.heat>=
 const PLAY='<svg width="13" height="14" viewBox="0 0 13 14" fill="currentColor"><path d="M2 1.300v11.400a.8.8 0 0 0 1.200.7l9-5.700a.8.8 0 0 0 0-1.400l-9-5.700A.8.8 0 0 0 2 1.300z"/></svg>',FLAME='<span class="flame" aria-hidden="true"><i class="f1"><svg viewBox="0 0 24 26"><path d="M12.500 1.500C13 7 19 9.500 19 16.500a7 7 0 0 1-14 0c0-3 1.400-5 2.700-6.600.3 1.700 1 2.600 2 3.100C9.300 8.600 10 4.500 12.500 1.500z" style="fill:var(--f1,#ff5a36)"/></svg></i><i class="f2"><svg viewBox="0 0 24 26"><path d="M12.200 12c.3 2.200 3 3.200 3 6.200a3.200 3.200 0 0 1-6.400 0c0-2.500 2.400-3.600 3.400-6.200z" style="fill:var(--f2,#ffd23f)"/></svg></i></span>';
 const PLANE='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.500 3.500L2.800 10.800c-.9.400-.9 1.600.1 1.900l4.600 1.500 1.800 5.400c.3.900 1.400 1.100 2 .4l2.500-2.700 4.700 3.400c.7.500 1.700.1 1.900-.8L22.900 4.700c.2-.9-.6-1.600-1.400-1.200zM9 13.600l8.600-5.900-6.800 7.200-.5 2.800z"/></svg>';
 // літери, якщо логотипа немає
-const ava=i=>i.tg?`<span class="ava t" aria-hidden="true">${PLANE}</span>`:LOGO[i.s]?`<img class="ava" src="logo/${LOGO[i.s]}.png" alt="">`:`<span class="ava" aria-hidden="true">${i.s==='Wall Street Journal'?'WSJ':esc(i.s.match(/^\p{Lu}{2,3}/u)?.[0]??i.s.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span>`;
+const letters=s=>`<span class="ava" aria-hidden="true">${s==='Wall Street Journal'?'WSJ':esc(s.match(/^\p{Lu}{2,3}/u)?.[0]??s.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span>`;
+const ava=i=>i.tg?`<span class="ava t" aria-hidden="true">${PLANE}</span>`:LOGO[i.s]?`<img class="ava" data-s="${esc(i.s)}" src="logo/${LOGO[i.s]}.png" alt="">`:letters(i.s);
 let lead=null;const tiny=new Set(); // замалі фото: на всю ширину вони розмиті
 const photo=(c,big)=>c.items.find(i=>i.img&&!(big&&tiny.has(i.img)))?.img;
 const VERD=[['fake','Неправда','Так писали, але це вигадка'],['part','Перекручено','Частина правди є, але подано так, щоб обманути'],['check','Розбори','Короткої відповіді в заголовку немає, відкрий і подивись'] ];
@@ -520,7 +521,7 @@ function chron(c,hot){
 }
 // фото не відкрилося або замале для великої картки: головною стає звичайна картка або інша новина
 const noPhoto=im=>{tiny.add(im.getAttribute('src'));if(drag||busy||folding)late=true;else if(!opened)drawNews()};
-document.addEventListener('error',e=>{const im=e.target;if(im.classList?.contains('thumb')){if(im.closest('.lead'))noPhoto(im);else im.remove()}},true);
+document.addEventListener('error',e=>{const im=e.target;if(im.dataset?.s&&im.classList.contains('ava')){im.outerHTML=letters(im.dataset.s);return}if(im.classList?.contains('thumb')){if(im.closest('.lead'))noPhoto(im);else im.remove()}},true);
 document.addEventListener('load',e=>{const im=e.target;if(im.classList?.contains('thumb')&&im.closest('.lead')&&im.naturalWidth<360)noPhoto(im)},true);
 $('list').onclick=e=>{
  if(pulled){pulled=false;return}

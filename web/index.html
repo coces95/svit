@@ -251,7 +251,7 @@ svg{display:block;flex:none}
 .gain{color:var(--ok)!important}.loss{color:var(--fake)!important}
 svg.flag{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:-4px;margin-right:6px;flex:none}
 .my-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--grey);font-size:14px}
-.my-top b{font-size:20px;color:#fff}
+.my-top b{font-size:20px;color:#fff}.my-top b,#mywas{white-space:nowrap}
 #mylist{max-height:190px;overflow:auto;scrollbar-width:none;margin-top:6px}
 .pos{display:grid;grid-template-columns:1fr auto auto auto;gap:0 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .cur{display:flex;align-items:center;gap:12px;min-width:0}
@@ -268,7 +268,7 @@ svg.flag{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-
 .buyform{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:8px;align-items:end;margin-top:12px}
 .buyform label{font-size:13px;color:var(--grey);min-width:0}
 .buyform input,.buyform select{display:block;width:100%;height:36px;margin-top:3px;background:#454545;border:0;border-radius:18px;padding:0 12px;font-size:15px;color:#fff;color-scheme:dark}
-.buyform button{height:36px;background:#fff;color:#000;border-radius:18px;padding:0 16px;font-weight:600}
+.buyform button{text-align:center;height:36px;background:#fff;color:#000;border-radius:18px;padding:0 16px;font-weight:600}
 
 .tabs{display:flex;flex:none;gap:2px;overflow-x:auto;scrollbar-width:none;padding:3px;margin:9px -3px -3px}
 .tabs button{padding:6px 9.5px;border-radius:17px;font-size:14px;font-weight:600;color:var(--grey);white-space:nowrap}
@@ -437,6 +437,7 @@ div.check small{flex-basis:100%;font-size:13px;color:var(--soft)}
 .link,.back{color:var(--blue);font-weight:600}
 .wide{display:block;width:100%;text-align:center;padding:12px;margin-top:10px;background:var(--card);border-radius:22px;font-weight:600}
 .wide:hover{background:var(--hover)}
+.wide.play{display:flex}
 
 .set{padding-right:180px}
 .about{display:flex;align-items:center;gap:16px;margin-top:20px}
@@ -602,6 +603,27 @@ input,select{font-size:16px!important}
 .story.lead:has(.more):not(#x) .thumb{flex:none}
 .story.lead:has(.more):not(#x) .open-btn>.bars{position:static;order:-1;flex:none;width:auto;align-self:stretch;margin:0 16px 12px}
 .story.lead:has(.more) .more{padding-top:4px}
+
+/* курс і «Мої» теж їдуть разом зі стрічкою; сповіщень про курс на телефоні немає */
+#al{display:none!important}
+#feed>.fx{margin-bottom:4px}.plotw{touch-action:pan-y}
+body:has(#q:not(:placeholder-shown)) :is(#week,#fx,#my){display:none!important}
+/* зона дотику більша за саму кнопку */
+#quick button,#stick .tabs button,.mark,.seg button,.pr [data-press],.back,.checks label{position:relative}
+.mark{position:absolute}.tact .mark{position:static}
+#quick button::after{content:"";position:absolute;inset:-6px 0}
+#stick .tabs button::after{content:"";position:absolute;inset:-6px 0 -7px}
+.story .mark::after{content:"";position:absolute;inset:-5px}
+.seg button{min-height:34px}.seg button::after{content:"";position:absolute;inset:-4px 0}
+.pr [data-press]{min-height:36px;border-radius:18px}
+.back{padding:10px 14px 10px 0;margin:-8px 0 -4px;justify-self:start}
+#hype button,.legend button,.kinds button,#mylist button{position:relative}
+#hype button::after,.kinds button::after,#mylist button::after{content:"";position:absolute;inset:-4px 0}
+.legend button::after{content:"";position:absolute;inset:-10px -4px}
+/* «Мої»: було окремим рядком, щоб великі суми не ламалися */
+#mywas:not(:empty){display:block;margin:0 0 2px}.my-top{flex-wrap:wrap;gap:2px 12px;align-items:flex-end}
+/* місце під погоду зайняте відразу: коли вона завантажиться, стрічка не стрибне */
+#week{min-height:98px}
 </style></head>
 <body>
 <main class="panel" id="panel" aria-label="Світ">
@@ -685,8 +707,9 @@ input,select{font-size:16px!important}
     <h3>Теми новин</h3>
     <div class="checks" id="settop"></div>
     <p>«Побут»: документи, робота, податки й кордон для українців у Польщі.</p>
+    <div class="checks" style="margin-top:10px"><label><input type="checkbox" id="hypeon">Показувати, що люди шукають (Google Trends)</label></div>
     <h3>Переклад</h3>
-    <div class="checks"><label><input type="checkbox" id="trans">Перекладати новини українською</label><label><input type="checkbox" id="hypeon">Показувати, що люди шукають (Google Trends)</label></div>
+    <div class="checks"><label><input type="checkbox" id="trans">Перекладати новини українською</label></div>
     <p>Перекладає сам комп'ютер, тексти нікуди не надсилаються. Бувають помилки, особливо в прізвищах, тому оригінал видно, коли розгорнеш новину.</p>
     <h3><label for="wt">Мої теми</label></h3>
     <form class="add" id="addwt"><input type="text" id="wt" placeholder="Гра, фільм, людина, місто…" autocomplete="off"><button>Додати</button></form>
@@ -719,7 +742,7 @@ input,select{font-size:16px!important}
     <p style="margin:0 0 10px"><label>Відкривати клавішами <select class="pick" id="hot"><option value="F10">Ctrl + Alt + F10</option><option value="F9">Ctrl + Alt + F9</option><option value="">Вимкнено</option></select></label> <span id="hotnote" class="loss" hidden>Ці клавіші зайняла інша програма, вибери інші.</span></p>
     <div class="checks"><label><input type="checkbox" id="auto">Запускати разом із Windows</label></div>
     <button class="wide" id="quit">Закрити програму</button>
-    <div class="about"><img src="logo.png" width="84" height="84" alt="Логотип: планета з кільцем і словом news"><p>Світ 0.20.0 бета. Зміни зберігаються одразу на цьому комп'ютері.</p></div>
+    <div class="about"><img src="logo.png" width="84" height="84" alt="Логотип: планета з кільцем і словом news"><p>Світ 0.20.1 бета. Зміни зберігаються одразу на цьому комп'ютері.</p></div>
   </div>
   <div class="say" id="say" role="status" hidden><span></span><button class="link" id="undo">Повернути</button></div>
   </div>

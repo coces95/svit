@@ -95,9 +95,11 @@ addEventListener('DOMContentLoaded',()=>{
  f.addEventListener('touchmove',e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;if(Math.abs(e.touches[0].clientX-x0)>Math.abs(dy)&&d===0){y0=null;return}d=f.scrollTop<=0?Math.max(0,Math.min(90,dy*.45)):0;b.style.height=d+'px';b.style.opacity=Math.min(1,d/60)},{passive:true});
  const done=()=>{if(y0===null)return;y0=null;b.classList.add('back');b.style.height='';b.style.opacity='';setTimeout(()=>b.classList.remove('back'),220);if(d>=60)el('refresh').click();d=0};
  // погода лежить у самій стрічці: їде вгору разом із новинами, а вкладки зачіпаються зверху. Нічого не стискається, тож нічого й не смикається
- const st=document.createElement('div');st.id='stick';st.append(el('tabs'));f.prepend(el('week'),st);
- const edge=()=>f.classList.toggle('moved',f.scrollTop>el('week').offsetHeight+8);f.addEventListener('scroll',edge,{passive:true});
- el('quick').addEventListener('click',e=>{if(e.target.closest('[data-c=""]')&&f.scrollTop>0)f.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+ const st=document.createElement('div');st.id='stick';st.append(el('tabs'));const tops=['week','fx','my'].map(el);f.prepend(...tops,st);
+ const edge=()=>f.classList.toggle('moved',f.scrollTop>tops.reduce((s,e)=>s+e.offsetHeight,8));f.addEventListener('scroll',edge,{passive:true});
+ el('quick').addEventListener('click',e=>{if(e.target.closest('[data-c]')&&f.scrollTop>0)f.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+ // вибрана вкладка завжди на видноті
+ const tb=el('tabs');new MutationObserver(()=>{const b=tb.querySelector('[aria-pressed=true]');if(b)tb.scrollLeft=b.offsetLeft-(tb.clientWidth-b.offsetWidth)/2}).observe(tb,{childList:true});
  f.addEventListener('touchend',done);f.addEventListener('touchcancel',done);
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)set('seen',new Date().toISOString());else if(Date.now()-at>3e5)load()});

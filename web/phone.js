@@ -34,7 +34,7 @@ async function sky(){
  clearTimeout(again);
  const c={...HOME,...get('cfg',{}).city},k=c.lat+','+c.lon;if(weather?.k===k&&Date.now()-weather.t<18e5)return;
  try{
-  const r=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(+c.lat).toFixed(2)}&longitude=${(+c.lon).toFixed(2)}&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7&models=icon_seamless,ecmwf_ifs`)).json();
+  const r=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(+c.lat).toFixed(2)}&longitude=${(+c.lon).toFixed(2)}&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7&models=icon_seamless,ecmwf_ifs`,{signal:AbortSignal.timeout(8000)})).json();
   const M=['_icon_seamless','_ecmwf_ifs'],v=(e,k,i)=>M.map(m=>e[k+m]?.[i]).filter(x=>typeof x==='number'),mix=(e,k,i)=>{const l=v(e,k,i);return l.length?Math.round(l.reduce((a,b)=>a+b)/l.length*10)/10:null},one=(e,k,i)=>v(e,k,i)[0]??0,d=r.daily,h=r.hourly;
   weather={k,t:Date.now(),now:r.current.temperature_2m,code:r.current.weather_code,day:!!r.current.is_day,at:r.current.time,
    days:d.time.map((t,i)=>[t,one(d,'weather_code',i),mix(d,'temperature_2m_max',i),mix(d,'temperature_2m_min',i)]).filter(x=>x[2]!==null&&x[3]!==null),
@@ -45,7 +45,7 @@ async function sky(){
 async function cities(q){
  const seen=new Set(),list=[];
  const ask=async u=>{for(let n=0;;n++)try{return await (await fetch(u,{signal:AbortSignal.timeout(6000)})).json()}catch(e){if(n)throw e}};
- for(const lang of ['uk','pl'])try{const r=await ask(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=${lang}`);for(const x of r.results??[])if(!seen.has(x.id)){seen.add(x.id);list.push({name:x.name,lat:x.latitude,lon:x.longitude,where:[x.admin1,x.country].filter(Boolean).join(', ')})}}catch{}
+ for(const r of await Promise.all(['uk','pl'].map(lang=>ask(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=${lang}`).catch(()=>null))))try{for(const x of r?.results??[])if(!seen.has(x.id)){seen.add(x.id);list.push({name:x.name,lat:x.latitude,lon:x.longitude,where:[x.admin1,x.country].filter(Boolean).join(', ')})}}catch{}
  say({t:'cities',q,list:list.slice(0,6)});
 }
 const clusters=()=>{const s=JSON.parse(raw);return [...s.news,...s.digests.flatMap(d=>d.news)]},last=c=>c.items[c.items.length-1].u;
@@ -98,6 +98,23 @@ addEventListener('DOMContentLoaded',()=>{
  const st=document.createElement('div');st.id='stick';st.append(el('tabs'));const tops=['week','fx','my'].map(el);f.prepend(...tops,st);
  const edge=()=>f.classList.toggle('moved',f.scrollTop>tops.reduce((s,e)=>s+e.offsetHeight,8));f.addEventListener('scroll',edge,{passive:true});
  el('quick').addEventListener('click',e=>{if(e.target.closest('[data-c]')&&f.scrollTop>0)f.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+ // «Люди шукають» і надійність стоять після третьої новини, щоб новини починалися вище
+ const ex=document.createElement('div'),ls=el('list');ex.id='extras';ex.append(el('hype'),el('bar'),el('legend'));ls.before(ex);let hx=0;
+ window.svitLift=()=>{if(ex.parentNode===ls){hx=ex.querySelector('.hyl')?.scrollLeft??0;ls.before(ex)}};
+ window.svitDrop=()=>{if([...ex.children].every(e=>e.hidden))return;const s=ls.querySelectorAll(':scope>.story'),at=s[Math.min(2,s.length-1)];if(!at)return;at.after(ex);const h=ex.querySelector('.hyl');if(h&&hx)h.scrollLeft=hx};
+ // знизу п'ять кнопок із підписами, рідкісне сховане під «Ще»
+ const rl=el('rail'),R=t=>rl.querySelector(`[data-t="${t}"]`),rare=[[R('Преса'),'Преса','Які видання тобі цікаві'],[R('Перевірки'),'Правда чи фейк','Що виявилося неправдою'],[el('gear'),'Налаштування','Місто, валюти, теми новин']];
+ for(const [t,n] of [['Усі','Новини'],['Дайджест','Дайджест'],['Карта','Карта'],['Збережені','Збережені']]){const s=document.createElement('span');s.textContent=n;R(t).append(s)}
+ const mb=document.createElement('button');mb.id='etcb';mb.setAttribute('aria-haspopup','dialog');mb.setAttribute('aria-expanded','false');mb.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.500 12h.01" stroke-width="3"/></svg><span>Ще</span>';rl.append(mb);
+ const mn=document.createElement('div');mn.id='etc';mn.hidden=true;mn.innerHTML='<div class="etcs" role="dialog" aria-label="Ще"></div>';const sh=mn.firstChild;el('panel').append(mn);
+ const more=on=>{if(on===!mn.hidden)return;mn.hidden=!on;mb.setAttribute('aria-expanded',on);if(on)sh.querySelector('button').focus({preventScroll:true});else mb.focus({preventScroll:true})};
+ for(const [b,n,d] of rare){const x=document.createElement('button');x.innerHTML=b.querySelector('svg').outerHTML+`<span><b>${n}</b><small>${d}</small></span>`;x.onclick=()=>{more(false);if(b.getAttribute('aria-pressed')!=='true')b.click()};sh.append(x);b.hidden=true}
+ const mark=()=>{let any=false;rare.forEach(([b],i)=>{const v=b.getAttribute('aria-pressed')==='true';any||=v;sh.children[i].setAttribute('aria-current',v)});mb.setAttribute('aria-pressed',any)};
+ const mo=new MutationObserver(mark);for(const [b] of rare)mo.observe(b,{attributes:true,attributeFilter:['aria-pressed']});mark();
+ mb.onclick=e=>{e.stopPropagation();more(mn.hidden)};mn.onclick=e=>{if(e.target===mn)more(false)};rl.addEventListener('click',()=>more(false));
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&!mn.hidden){e.stopPropagation();more(false)}},true);
+ // довгий список видань згорнутий
+ const rb=document.createElement('details');rb.id='relbox';rb.innerHTML='<summary>Оцінки всіх видань<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></summary>';el('setrel').before(rb);rb.append(el('setrel'));
  // вибрана вкладка завжди на видноті
  const tb=el('tabs');new MutationObserver(()=>{const b=tb.querySelector('[aria-pressed=true]');if(b)tb.scrollLeft=b.offsetLeft-(tb.clientWidth-b.offsetWidth)/2}).observe(tb,{childList:true});
  f.addEventListener('touchend',done);f.addEventListener('touchcancel',done);

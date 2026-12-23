@@ -624,6 +624,26 @@ body:has(#q:not(:placeholder-shown)) :is(#week,#fx,#my){display:none!important}
 #mywas:not(:empty){display:block;margin:0 0 2px}.my-top{flex-wrap:wrap;gap:2px 12px;align-items:flex-end}
 /* місце під погоду зайняте відразу: коли вона завантажиться, стрічка не стрибне */
 #week{min-height:98px}
+
+/* після третьої новини */
+#extras:has(>:not([hidden])){margin:6px 0 2px}#extras #hype{margin-bottom:12px}#extras .legend{margin-bottom:4px}
+.pulse{margin-bottom:12px}
+/* п'ять кнопок із підписами */
+.rail{padding:6px 6px calc(4px + var(--sb))}
+.rail button,.rail button:hover{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1 1 0;width:auto;min-width:0;height:50px;border-radius:14px;background:none;font-size:11px;font-weight:500}
+.rail button svg{box-sizing:content-box;padding:4px 15px;border-radius:14px;transition:background-color .15s,color .15s}
+.rail [aria-pressed=true],.rail [aria-pressed=true]:hover{background:none;color:#fff;font-weight:600}
+.rail [aria-pressed=true] svg{background:#fff;color:#000}
+#etc{position:fixed;inset:0 0 calc(60px + var(--sb));z-index:40;display:flex;align-items:flex-end;padding:0 10px 10px;background:rgba(0,0,0,.45);animation:etcf .16s}
+.etcs{flex:1;padding:6px;border-radius:24px;background:#363636;box-shadow:0 10px 40px rgba(0,0,0,.5);animation:etcs .22s cubic-bezier(.2,.8,.2,1)}
+.etcs button{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:8px 16px;border-radius:18px;text-align:left}
+.etcs svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.etcs b{display:block;font-size:15px;font-weight:600}.etcs small{display:block;margin-top:1px;font-size:12.5px;color:#c4c4c8}
+.etcs [aria-current=true]{background:rgba(255,255,255,.12)}
+@keyframes etcf{from{opacity:0}}@keyframes etcs{from{transform:translateY(24px)}}
+@media(prefers-reduced-motion:reduce){#etc,.etcs{animation:none!important}}
+#relbox summary{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 18px;border-radius:23px;background:var(--card);font-weight:600;list-style:none;cursor:pointer}
+#relbox summary::-webkit-details-marker{display:none}#relbox[open] summary{margin-bottom:8px}#relbox[open] summary svg{transform:rotate(180deg)}
 </style></head>
 <body>
 <main class="panel" id="panel" aria-label="Світ">

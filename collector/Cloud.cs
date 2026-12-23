@@ -11,7 +11,8 @@ static class Program
     static async Task<int> Main(string[] args)
     {
         var site = args.ElementAtOrDefault(0) ?? "site"; var sw = Stopwatch.StartNew();
-        var s = new Store(); await s.Warm();
+        var s = new Store(); s.Cfg.Reg = [.. Sources.Regions.Keys]; // місцеве беремо для всіх країв, а вибирає кожен у себе в телефоні
+        await s.Warm();
         await Task.WhenAll(s.CheckDigest(), s.RefreshRates(), s.RefreshTrends(), s.RefreshHistory(), s.RefreshHistUah());
         if (s.NewsAt == null) await s.RefreshNews();
         foreach (var (k, v) in s.Errors) Console.WriteLine($"не відповіло: {k}: {v}");

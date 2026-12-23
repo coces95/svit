@@ -56,6 +56,8 @@ class Cfg
     public bool Hype { get; set; } = true;
     /// <summary>Що ставити вище за все: "law" справи українців у Польщі, "def" захист Польщі від Росії</summary>
     public List<string> Prio { get; set; } = ["law", "def"];
+    /// <summary>Краї, місцеві новини яких цікаві (Sources.Regions)</summary>
+    public List<string> Reg { get; set; } = [];
     /// <summary>Сповіщати про термінове</summary>
     public bool Burst { get; set; } = true;
     /// <summary>Слова й теми, за якими стежимо</summary>
@@ -83,6 +85,8 @@ class Item
     public bool X { get; set; }
     /// <summary>"fake", "part" або "check" (без оцінки), якщо це розбір фактчекерів</summary>
     public string? Fc { get; set; }
+    /// <summary>Край, якщо це місцева новина</summary>
+    public string? R { get; set; }
     /// <summary>Переклад заголовка й опису українською. null = ще не перекладали, порожньо = не вийшло</summary>
     public string? Uk { get; set; }
     public string? Ud { get; set; }
@@ -168,6 +172,7 @@ partial class Store
         }
         if (Cfg.Ver < 2) { Cfg.Top = [.. Cfg.Top.Union([Sources.Tech])]; Cfg.Ver = 2; }
         if (Cfg.Ver < 3) { Cfg.Top = [.. Cfg.Top.Union([Sources.Life])]; Cfg.Ver = 3; }
+        if (Cfg.Ver < 4) { Cfg.Top = [.. Cfg.Top.Union([Sources.Play])]; Cfg.Ver = 4; }
         News = Load<List<Item>>("news.json") ?? [];
         Tastes = Load<List<Taste>>("taste.json") ?? [];
         Digests = Load<List<Digest>>("digest.json") ?? [];
@@ -245,6 +250,7 @@ partial class Store
         c.Ch = [.. c.Ch.Where(x => Regex.IsMatch(x, @"^@\w{3,64}$")).Distinct()];
         c.All = [.. c.All.Where(c.Ch.Contains).Distinct()];
         c.Dig = [.. c.Dig.Where(x => Regex.IsMatch(x, @"^([01]\d|2[0-3]):[0-5]\d$")).Distinct().Order()];
+        c.Reg = [.. c.Reg.Where(Sources.Regions.ContainsKey).Distinct()];
         c.Prio = [.. c.Prio.Where(p => p is "law" or "def").Distinct()];
         c.Press = c.Press.Where(p => p.Value is 1 or -1).ToDictionary();
         c.Kan = c.Kan.Where(k => Codes.Contains(k.Key) && k.Value.B > 0 && k.Value.S >= k.Value.B).ToDictionary();
@@ -262,6 +268,7 @@ partial class Store
         Save("settings.json", c);
         if (c.Kan.Values.Any(k => k.M == 0)) _ = RefreshRates();
         if (old.City?.Lat != c.City?.Lat || old.City?.Lon != c.City?.Lon) { Weather = null; _ = RefreshWeather(); }
+        if (!old.Reg.SequenceEqual(c.Reg)) _ = RefreshNews();
         if (c.Hype && !old.Hype) _ = RefreshTrends();
         if (!old.Ch.SequenceEqual(c.Ch) || !old.All.SequenceEqual(c.All))
         {
@@ -289,7 +296,7 @@ partial class Store
             var got = new List<Item>();
             var ch = Cfg.Ch.ToArray(); var every = Cfg.All.ToHashSet();
             await Task.WhenAll(
-                Sources.All.Select(f => Guard(f.Name, async () => { var b = await http.GetByteArrayAsync(f.Url); var l = await Task.Run(() => ParseFeed(b, f)); lock (got) got.AddRange(l); }))
+                Sources.All.Where(f => f.Reg == null || Cfg.Reg.Contains(f.Reg)).Select(f => Guard(f.Reg == null ? f.Name : $"{f.Name}, {Sources.Regions[f.Reg]}", async () => { var b = await http.GetByteArrayAsync(f.Url); var l = await Task.Run(() => ParseFeed(b, f)); lock (got) got.AddRange(l); }))
                 .Concat(ch.Select(c => Guard(c, async () => { var h = await http.GetStringAsync("https://t.me/s/" + c[1..]); var l = await Task.Run(() => ParseTelegram(h, c, every.Contains(c))); lock (got) got.AddRange(l); }))));
             lock (Errors) foreach (var k in Errors.Keys.Where(k => k[0] == '@' && !Cfg.Ch.Contains(k)).ToList()) Errors.Remove(k);
             // розбори фактчекерів виходять рідко, тому тримаємо їх тиждень
@@ -298,9 +305,12 @@ partial class Store
             foreach (var n in got)
                 if (had.TryGetValue(n.U, out var o)) { if (o.T == n.T) n.Uk = o.Uk; if (o.D == n.D) n.Ud = o.Ud; } // переклад не втрачаємо
                 else if (had.Count > 0 && n.Fc == null && n.Time > now.AddHours(-6)) fresh.Add(n.U);
+            // та сама новина буває і в загальній стрічці, і в місцевій
+            var local = got.Where(n => n.R != null).GroupBy(n => n.U).ToDictionary(g => g.Key, g => g.First().R);
+            foreach (var n in got) if (n.R == null && local.TryGetValue(n.U, out var where)) n.R = where; else if (n.R != null && got.Find(m => m.U == n.U && m.Top.Count > 0) is { } main) { n.Top = main.Top; n.X = false; }
             // поради для українців теж виходять рідко
-            var all = got.Concat(News).Where(n => n.Time > (n.Fc != null || Sources.All.Any(f => f.Life && f.Name == n.S) ? week : from) && (!n.Tg || Cfg.Ch.Contains(n.S) && (n.Top.Count > 0 || Cfg.All.Contains(n.S)))).DistinctBy(n => n.U).OrderByDescending(n => n.Time).ToList();
-            News = [.. all.Where(n => n.Fc == null).Take(1200).Concat(all.Where(n => n.Fc != null)).OrderByDescending(n => n.Time)];
+            var all = got.Concat(News).Where(n => n.Time > (n.Fc != null || Sources.All.Any(f => f.Life && f.Name == n.S) ? week : from) && (!n.Tg || Cfg.Ch.Contains(n.S) && (n.Top.Count > 0 || Cfg.All.Contains(n.S)))).Where(n => n.R == null || n.Top.Count > 0 || Cfg.Reg.Contains(n.R)).DistinctBy(n => n.U).OrderByDescending(n => n.Time).ToList();
+            News = [.. all.Where(n => n.Fc == null).Take(1500).Concat(all.Where(n => n.Fc != null)).OrderByDescending(n => n.Time)];
             await Regroup();
             if (got.Count > 0) { NewsAt = DateTimeOffset.Now; Save("news.json", News); CheckTopics(); CheckBurst(); }
         }
@@ -377,28 +387,34 @@ partial class Store
             string? V(string n) => e.Elements().FirstOrDefault(x => x.Name.LocalName == n && x.Name.NamespaceName is "" or "http://www.w3.org/2005/Atom" && x.Name.LocalName == n)?.Value;
             var url = HttpUrl(V("link")) ?? HttpUrl(e.Elements().FirstOrDefault(x => x.Name.LocalName == "link")?.Attribute("href")?.Value);
             var title = Clean(V("title"), 300);
-            if (url == null || title == "" || !DateTimeOffset.TryParse(V("pubDate") ?? V("published") ?? V("updated"), Inv, DateTimeStyles.AssumeUniversal, out var time)) continue;
+            if (url == null || title == "" || !DateTimeOffset.TryParse(V("pubDate") ?? V("published") ?? V("updated") ?? e.Elements().FirstOrDefault(x => x.Name.LocalName == "date")?.Value, Inv, DateTimeStyles.AssumeUniversal, out var time)) continue;
             var raw = V("description") ?? V("summary");
-            var desc = Clean(raw, 320);
+            var desc = Regex.Replace(Clean(raw, 320), @"^\[CDATA\[\s*|\s*\]\]>?$", "");
             if (Regex.IsMatch(desc, "^Artykuł .*pochodzi z serwisu")) desc = ""; // службовий рядок Demagog
             var top = Sources.Classify(title, desc, url, f.Home);
             if (f.Tech && !top.Contains(Sources.Tech)) top.Add(Sources.Tech);
             if (f.Life && !top.Contains(Sources.Life)) top.Add(Sources.Life);
+            if (f.Play) top = [Sources.Play];
+            if (f.Reg != null)
+            {
+                if (f.Reg == "lviv" && !Sources.Lviv.IsMatch(title + " " + desc)) continue;
+                top = []; // місцеве показуємо лише на вкладці «Для мене», щоб дрібні аварії не заступали головного
+            }
             string? fc = null;
             if (f.Check)
             {
                 fc = Sources.Verdict(title);
                 if (top.Count == 0 && f.Name == "StopFake") top.Add("Україна");
             }
-            if (top.Count == 0 && !f.Wide) continue;
+            if (top.Count == 0 && !f.Wide && f.Reg == null) continue;
             url = Regex.Replace(url, @"\?mod=rss\w*$", ""); // та сама стаття WSJ у різних стрічках має різний хвіст
             var img = e.Elements().FirstOrDefault(x => x.Name.LocalName == "enclosure" && (x.Attribute("type")?.Value.StartsWith("image") ?? false))?.Attribute("url")?.Value
                 ?? e.Descendants().FirstOrDefault(x => x.Name.LocalName is "thumbnail" or "content" && x.Name.NamespaceName.Contains("mrss", StringComparison.OrdinalIgnoreCase))?.Attribute("url")?.Value
                 ?? (raw == null ? null : Regex.Match(raw, "<img[^>]+src=[\"']([^\"']+)", RegexOptions.IgnoreCase) is { Success: true } m ? WebUtility.HtmlDecode(m.Groups[1].Value) : null);
             var now = DateTimeOffset.Now;
-            res.Add(new Item { T = title, U = url, S = f.Name, D = desc == title ? "" : desc, Img = HttpUrl(img, true), Time = time > now ? now : time, Top = top, X = top.Count == 0, Fc = fc });
+            res.Add(new Item { T = title, U = url, S = f.Name, D = desc == title ? "" : desc, Img = HttpUrl(img, true), Time = time > now ? now : time, Top = top, X = top.Count == 0, Fc = fc, R = f.Reg });
         }
-        return res;
+        return f.Play || f.Reg != null ? [.. res.OrderByDescending(i => i.Time).Take(f.Play ? 15 : 25)] : res;
     }
 
     public static List<Item> ParseTelegram(string html, string ch, bool every)
@@ -762,6 +778,7 @@ partial class Store
                 ratesAt = RatesAt,
                 loading = Loading,
                 topics = Sources.Topics,
+            regions = Sources.Regions,
                 sources = Sources.All.DistinctBy(f => f.Name).Select(f => new { n = f.Name, l = f.Level, w = f.Why }),
             }, Json);
     }

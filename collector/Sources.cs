@@ -7,8 +7,10 @@ namespace Svit;
 /// <param name="Tech">видання про технології: усі його новини йдуть у цю тему</param>
 /// <param name="Life">пише для українців у Польщі: усі його новини йдуть у «Побут»</param>
 /// <param name="Wide">новини поза темами теж беремо: їх видно, якщо відкрити видання в «Пресі» або позначити його цікавим</param>
+/// <param name="Play">ігри й кіно: усі новини йдуть у цю тему</param>
+/// <param name="Reg">місцеві новини: беремо, лише якщо цей край вибрано</param>
 /// <param name="Owner">спільний власник: його видання рахуємо за одне джерело</param>
-record Feed(string Name, string Url, string Home, int Level, string Why, bool Check = false, string? Owner = null, bool Tech = false, bool Life = false, bool Wide = false);
+record Feed(string Name, string Url, string Home, int Level, string Why, bool Check = false, string? Owner = null, bool Tech = false, bool Life = false, bool Wide = false, bool Play = false, string? Reg = null);
 
 /// <summary>Гаряча подія: N = скільки різних видань про неї пише, News = усі новини хвилі від найстарішої</summary>
 record Storm(int N, int Heat, List<Item> News);
@@ -19,6 +21,7 @@ static class Sources
     const string High = "Media Bias/Fact Check: висока достовірність";
     const string Mostly = "Media Bias/Fact Check: здебільшого достовірне";
     const string None = "Рейтингу не знайдено";
+    const string New = "Ще не оцінено";
     const string Official = "Офіційне джерело: позиція влади, а не незалежна перевірка";
 
     public static readonly Feed[] All =
@@ -29,6 +32,8 @@ static class Sources
         new("LB.ua", "https://lb.ua/rss/ukr/news.xml", "UA", 3, Imi),
         new("Європейська правда", "https://www.eurointegration.com.ua/rss/view_news/", "UA", 0, None, Owner: "УП"),
         new("Економічна правда", "https://epravda.com.ua/rss/", "UA", 0, None, Owner: "УП"),
+        new("РБК-Україна", "https://www.rbc.ua/static/rss/ukrnet.strong.ukr.rss.xml", "UA", 0, New),
+        new("ТСН", "https://tsn.ua/rss/full.rss", "UA", 0, New),
         new("DW Україна", "https://rss.dw.com/xml/rss-ukr-all", "UA", 0, None),
         new("BBC Україна", "https://feeds.bbci.co.uk/ukrainian/rss.xml", "UA", 3, Mostly, Owner: "BBC"),
         new("TVN24", "https://tvn24.pl/najnowsze.xml", "PL", 3, High),
@@ -61,6 +66,17 @@ static class Sources
         new("inPoland", "https://inpoland.net.pl/feed/", "PL", 0, None),
         new("Наш вибір", "https://naszwybir.pl/feed/", "PL", 0, None),
         new("Ukrainian in Poland", "https://ukrainianinpoland.pl/uk/feed/", "PL", 0, None, Life: true),
+        new("PlayUA", "https://playua.net/feed/", "", 0, New, Play: true),
+        new("GRY-Online", "https://www.gry-online.pl/rss/news.xml", "", 0, New, Play: true),
+        new("Eurogamer", "https://www.eurogamer.net/feed", "", 0, New, Play: true),
+        new("TVN24", "https://tvn24.pl/katowice.xml", "PL", 3, High, Reg: "kat"),
+        new("TVN24", "https://tvn24.pl/tvnwarszawa.xml", "PL", 3, High, Reg: "waw"),
+        new("TVN24", "https://tvn24.pl/krakow.xml", "PL", 3, High, Reg: "krk"),
+        new("TVN24", "https://tvn24.pl/wroclaw.xml", "PL", 3, High, Reg: "wro"),
+        new("TVN24", "https://tvn24.pl/poznan.xml", "PL", 3, High, Reg: "poz"),
+        new("TVN24", "https://tvn24.pl/trojmiasto.xml", "PL", 3, High, Reg: "tri"),
+        new("TVN24", "https://tvn24.pl/lodz.xml", "PL", 3, High, Reg: "lod"),
+        new("Zaxid.net", "https://zaxid.net/rss", "UA", 0, New, Reg: "lviv"),
         new(Sip, "https://ukraina.interwencjaprawna.pl/uk/feed/", "PL", 0, None, Life: true),
         new("Defence24", "https://defence24.pl/_rss", "PL", 0, None),
         new("StopFake", "https://www.stopfake.org/uk/feed/", "", 3, High, Check: true),
@@ -68,8 +84,13 @@ static class Sources
         new("Demagog про політиків", "https://demagog.org.pl/wypowiedzi/feed/", "", 3, High, Check: true),
     ];
 
-    public static readonly string[] Topics = ["Україна", "Польща", Life, "Війна", "Росія", "США", "ЄС", "Валюта", Tech];
-    public const string Tech = "Технології", Life = "Побут";
+    public static readonly string[] Topics = ["Україна", "Польща", Life, "Війна", "Росія", "США", "ЄС", "Валюта", Tech, Play];
+
+    /// <summary>Краї, для яких є місцеві новини</summary>
+    public static readonly Dictionary<string, string> Regions = new() { ["kat"] = "Катовіце й Сілезія", ["waw"] = "Варшава", ["krk"] = "Краків", ["wro"] = "Вроцлав", ["poz"] = "Познань", ["tri"] = "Гданськ і Тримісто", ["lod"] = "Лодзь", ["lviv"] = "Львівщина, Шептицький" };
+    /// <summary>Zaxid пише про весь захід, тож для Львівщини беремо лише те, де вона названа</summary>
+    public static readonly Regex Lviv = R(@"львів|львов|шептицьк\w* (район|громад|міськ|лікарн)|(у|в|з|біля|до) шептицьк|\bшептицький\b|червоноград|дрогобич|\bстри(й|ю|я|єм)\b|трускав|борислав|самбор|золочів|жовкв|сокаль|моршин|яворів");
+    public const string Tech = "Технології", Life = "Побут", Play = "Ігри й кіно";
 
     /// <summary>Висновок фактчекерів, лише якщо він прямо названий у заголовку. Інакше "check": перевірка без оцінки.</summary>
     public static string Verdict(string title) =>
@@ -144,7 +165,7 @@ static class Sources
         return null;
     }
 
-    static readonly HashSet<string> Polish = ["Antyweb", "Demagog", "Demagog про політиків"];
+    static readonly HashSet<string> Polish = ["Antyweb", "GRY-Online", "Demagog", "Demagog про політиків"];
     static readonly Regex RuLetters = R("[ыэъё]"), UkLetters = R("[іїєґ]"), RuWords = R(@"\b(и|что|как|из|или|при|не|его|от|для|после)\b"), Cyr = R("[а-яіїєґ]");
 
     /// <summary>Мова новини: uk, ru, pl або en. Потрібна перекладачу.</summary>

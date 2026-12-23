@@ -412,6 +412,7 @@ svg.flag{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-
 .open-btn:hover>.bars.l3 i{opacity:.8}
 .h1{color:#7fd69a}.h6{color:#f0a35c}.h24{color:#e3d275}.old{color:var(--grey)}
 .fav{font-style:normal;color:var(--part)}
+.kinds.mine{grid-column:1/-1;margin:2px 0 4px}.kinds.mine button{padding:0 12px}.kinds.mine [aria-pressed=true]{background:#fff;color:#000;box-shadow:none}#wtq{margin:8px 0}#wtq button{padding:0 12px}
 .status .me{font-weight:600;color:#ffb35c}
 .story .open-btn{padding-bottom:24px}
 .story:has(.more) .open-btn>.bars{position:static;flex:0 0 100%;order:3}
@@ -596,17 +597,22 @@ input,select{font-size:16px!important}
     <div class="seg" id="setside"><button data-v="sell">Купую</button><button data-v="buy">Продаю</button></div></div>
     <h3>Важливе для мене</h3>
     <div class="checks"><label><input type="checkbox" id="plaw">Українцям у Польщі</label><label><input type="checkbox" id="pdef">Захист Польщі від Росії</label></div>
-    <p>Такі новини стоять вище за інші, частіше потрапляють у дайджест і зібрані на вкладці «Для мене». Перше: легалізація, документи, закони, робота й виплати. Друге: армія, кордон, «Східний щит», диверсії.</p>
+    <p>Такі новини стоять вище за інші, частіше потрапляють у дайджест і є на вкладці «Для мене». Перше: легалізація, документи, закони, робота й виплати. Друге: армія, кордон, «Східний щит», диверсії.</p>
+    <h3>Мої міста</h3>
+    <div class="checks" id="setreg"></div>
+    <p>Місцеві новини вибраних міст з'являться на вкладці «Для мене».</p>
     <h3>Теми новин</h3>
     <div class="checks" id="settop"></div>
     <p>«Побут»: документи, робота, податки й кордон для українців у Польщі.</p>
     <h3>Переклад</h3>
     <div class="checks"><label><input type="checkbox" id="trans">Перекладати новини українською</label><label><input type="checkbox" id="hypeon">Показувати, що люди шукають (Google Trends)</label></div>
     <p>Перекладає сам комп'ютер, тексти нікуди не надсилаються. Бувають помилки, особливо в прізвищах, тому оригінал видно, коли розгорнеш новину.</p>
-    <h3><label for="wt">Теми, за якими стежу</label></h3>
-    <form class="add" id="addwt"><input type="text" id="wt" placeholder="Наприклад, карта побуту" autocomplete="off"><button>Додати</button></form>
+    <h3><label for="wt">Мої теми</label></h3>
+    <form class="add" id="addwt"><input type="text" id="wt" placeholder="Гра, фільм, людина, місто…" autocomplete="off"><button>Додати</button></form>
+    <div class="kinds" id="wtq"></div>
     <div id="wts"></div>
-    <p>Прийде сповіщення Windows, коли з'явиться новина з усіма цими словами. Про одну тему не частіше ніж раз на 30 хвилин.</p>
+    <p>Новини з цими словами зібрані на вкладці «Для мене».</p>
+    <p id="wtwin">Прийде сповіщення Windows, коли з'явиться новина з усіма цими словами. Про одну тему не частіше ніж раз на 30 хвилин.</p>
     <h3>Що тебе цікавить</h3>
     <div id="tastes"></div>
     <h3><label for="chan">Telegram-канали</label></h3>
@@ -629,7 +635,7 @@ input,select{font-size:16px!important}
     <p style="margin:0 0 10px"><label>Відкривати клавішами <select class="pick" id="hot"><option value="F10">Ctrl + Alt + F10</option><option value="F9">Ctrl + Alt + F9</option><option value="">Вимкнено</option></select></label> <span id="hotnote" class="loss" hidden>Ці клавіші зайняла інша програма, вибери інші.</span></p>
     <div class="checks"><label><input type="checkbox" id="auto">Запускати разом із Windows</label></div>
     <button class="wide" id="quit">Закрити програму</button>
-    <div class="about"><img src="logo.png" width="84" height="84" alt="Логотип: планета з кільцем і словом news"><p>Світ 0.17.0 бета. Зміни зберігаються одразу на цьому комп'ютері.</p></div>
+    <div class="about"><img src="logo.png" width="84" height="84" alt="Логотип: планета з кільцем і словом news"><p>Світ 0.18.0 бета. Зміни зберігаються одразу на цьому комп'ютері.</p></div>
   </div>
   <div class="say" id="say" role="status" hidden><span></span><button class="link" id="undo">Повернути</button></div>
   </div>

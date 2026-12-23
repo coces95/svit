@@ -10,7 +10,7 @@ const roots=c=>new Set((c.items.slice(0,3).map(i=>(i.uk||'')+' '+i.t).join(' ').
 const alike=(a,b)=>{let n=0;for(const x of a)if(b.has(x))n++;return n>=3&&n/Math.min(a.size,b.size)>=.4};
 function build(){
  const s=JSON.parse(raw),mine=get('cfg',null),t=get('tastes',[]).map(x=>({...x,r:new Set(x.r)}));
- s.cfg={...s.cfg,city:{...HOME},...mine,ch:s.cfg.ch,all:s.cfg.all,kan:{},al:[],wt:[]};if(s.cfg.src==='kan')s.cfg.src='mill';
+ s.cfg={...s.cfg,city:{...HOME},...mine,ch:s.cfg.ch,all:s.cfg.all,kan:{},al:[],wt:mine?.wt??[],reg:mine?.reg??[]};if(mine&&(mine.ver??0)<s.cfg.ver){s.cfg.top=[...new Set([...mine.top,'Ігри й кіно'])];s.cfg.ver=JSON.parse(raw).cfg.ver}if(s.cfg.src==='kan')s.cfg.src='mill';
  const off=n=>s.cfg.press[n]<0,news=[];
  for(const c of s.news){
   if(c.items.some(i=>off(i.s))){c.items=c.items.filter(i=>!off(i.s));if(!c.items.length)continue;c.own=Math.min(c.own,new Set(c.items.filter(i=>!i.tg).map(i=>i.s)).size)}
@@ -59,8 +59,9 @@ window.chrome??={};window.chrome.webview={postMessage(m){m=JSON.parse(JSON.strin
 // ---------- телефонні дрібниці ----------
 addEventListener('DOMContentLoaded',()=>{
  // у налаштуваннях лишаємо тільки те, що працює на телефоні
- const hide=/Kantor|Теми, за якими|Telegram-канали|^Дайджест|Термінове|^Програма/;let off=false;
+ const hide=/Kantor|Telegram-канали|^Дайджест|Термінове|^Програма/;let off=false;
  for(const e of [...el('settings').children]){if(e.tagName==='H3')off=hide.test(e.textContent.trim());if(off&&!e.matches('.about'))e.hidden=true;if(e.id==='sidebox'){off=false;e.hidden=false}}
+ el('wtwin').hidden=true;
  for(const p of el('settings').querySelectorAll('p')){if(/Перекладає сам комп/.test(p.textContent))p.textContent='Перекладає комп\'ютер, тому бувають помилки, особливо в прізвищах. Оригінал видно, коли розгорнеш новину.';p.childNodes.forEach(n=>{if(n.nodeType===3)n.data=n.data.replace('на цьому комп\'ютері','на цьому телефоні')})}
  // потягни вниз, щоб оновити
  const f=el('feed'),b=document.createElement('div');b.id='pull';b.innerHTML='<i class="spin"></i>';el('feed').before(b);let y0=null,x0=0,d=0;

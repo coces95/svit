@@ -363,22 +363,23 @@ const askRow=(k,label)=>`<div class="check"><span>${label}</span><button data-as
 // щоб «Київ» знаходив «Києва», а «війна» знаходила «війни»
 const norm=s=>s.toLowerCase().replace(/київ/g,'києв').replace(/харків/g,'харков').replace(/львів/g,'львов');
 function drawNews(){
- const T=S.topics.filter(t=>cfg.top.includes(t));const mine=(cfg.prio??[]).length>0;if(tab!=='Усі'&&!(tab===ME&&mine)&&!PAGES.includes(tab)&&!T.includes(tab))tab='Усі';
+ const T=S.topics.filter(t=>cfg.top.includes(t));if(tab!=='Усі'&&tab!==ME&&!PAGES.includes(tab)&&!T.includes(tab))tab='Усі';
  rail();
- put($('tabs'),['Усі',...mine?[ME]:[],...T].map(t=>`<button data-t="${t}" aria-pressed="${t===tab}">${t}</button>`).join(''));
+ put($('tabs'),['Усі',ME,...T].map(t=>`<button data-t="${t}" aria-pressed="${t===tab}">${t}</button>`).join(''));
  $('pulse').hidden=!!q||PAGES.includes(tab);$('bar').hidden=$('legend').hidden=PAGES.includes(tab);$('hype').hidden=true;$('title').hidden=!PAGES.includes(tab);$('title').textContent={[DG]:'Дайджест',[FC]:'Правда чи фейк',[SV]:SV,[PR]:PR,[MP]:'Карта подій'}[tab]??'';if(tab===DG)return drawDigest();if(tab===PR)return drawPress();if(tab===MP)return drawMap();
  const words=norm(q).split(/\s+/).filter(Boolean).map(w=>w.length>7?w.slice(0,-2):w.length>4?w.slice(0,-1):w);
  only=S.sources.find(s=>s.n===q)?.n??cfg.ch.find(c=>c===q)??null;
  const fits=c=>only?c.items.some(i=>i.s===only):!words.length||c.items.some(i=>{const s=norm([i.t,i.d,i.s,i.uk,i.ud].join(' '));return words.every(w=>s.includes(w))});
  if(tab===SV){const l=kept.filter(fits);paint(l.map(card).join('')||`<p class="empty">${q?'Серед збережених такого немає.':'Тут будуть новини, які ти відкладеш. Натисни закладку в кутку новини.'}</p>`);$('upd').textContent=S.saved.length?'Збережено: '+S.saved.length:'';return}
  const hid=c=>c.mood<0&&!q&&tab!==FC;let hidden=0;
- let all=S.news.filter(c=>(tab===ME?prio(c):(!c.top.length||c.top.some(t=>T.includes(t)))&&(tab==='Усі'||(tab===FC?c.items[0].fc:c.top.includes(tab))))&&fits(c)&&(q||!extra(c)));
+ let all=S.news.filter(c=>(tab===ME?why(c).length:(!c.top.length||c.top.some(t=>T.includes(t)))&&(tab==='Усі'?q||!onlyPlay(c)||wtHit(c):(tab===FC?c.items[0].fc:c.top.includes(tab))))&&fits(c)&&(q||tab===ME||!extra(c)));
+ const wc=new Map();if(tab===ME){for(const c of all)if(!hid(c))for(const [k,t] of why(c)){const x=wc.get(k)??[t,0];x[1]++;wc.set(k,x)}if(mw&&!wc.has(mw))mw=null;if(mw)all=all.filter(c=>why(c).some(x=>x[0]===mw))}
  drawHype();
  if(!$('pulse').hidden)drawPulse(all.filter(c=>!hid(c)&&!c.items[0].fc));
  if(hr!==null)all=all.filter(c=>c.items.some(inHr));
  hidden=all.filter(hid).length;if(!showHid)all=all.filter(c=>!hid(c));
  // гаряче й те, що дуже цікавить, стоїть вище, ніби воно на 6 годин новіше
- if(!q&&tab!==FC){const w=c=>+new Date(c.items[0].time)+(c.mood>0||c.hot?216e5:0)+(liked(c)?108e5:0)+(prio(c)&&tab!==ME?432e5:0);all.sort(hr!==null?(a,b)=>b.hot-a.hot||b.own-a.own||w(b)-w(a):(a,b)=>w(b)-w(a))}
+ if(!q&&tab!==FC){const w=c=>+new Date(c.items[0].time)+(c.mood>0||c.hot?216e5:0)+(liked(c)?108e5:0)+(tab===ME?why(c).some(x=>x[0]==='law'||x[0]==='def'||x[0][0]==='w')?216e5:0:prio(c)?432e5:0);all.sort(hr!==null?(a,b)=>b.hot-a.hot||b.own-a.own||w(b)-w(a):(a,b)=>w(b)-w(a))}
  const n=[0,0,0,0];all.forEach(c=>n[cLevel(c)]++);
  put($('bar'),[3,2,1,0].filter(l=>n[l]).map(l=>`<i class="${LK[l]}" style="flex:${n[l]}"></i>`).join(''));
  put($('legend'),[3,2,1,0].filter(l=>n[l]||lv===l).map(l=>`<button class="${LK[l]}" data-l="${l}" aria-pressed="${lv===l}"><span><b>${n[l]}</b> ${LN[l]}</span></button>`).join(''));
@@ -391,8 +392,9 @@ function drawNews(){
  // лінія там, де закінчується нове від минулого разу
  let cut=q||tab===FC||lv!==null||hr!==null?-1:l.findIndex(c=>key(c)!==lead&&!(c.mood>0)&&!c.hot&&!liked(c)&&!prio(c)&&new Date(c.items[0].time)<new Date(S.seen));if(cut<=(lead?1:0))cut=-1;
  const watched=cfg.wt.some(w=>w.toLowerCase()===q.toLowerCase());
- paint((only?`<div class="check"><span>Лише новини від ${esc(only)}</span><button id="unonly">Показати всі новини</button></div>`:q?`<div class="check">${watched?'<span>Ти стежиш за цією темою. Прибрати можна в налаштуваннях.</span>':'<button id="watchq">Сповіщати про нові новини з цим словом</button>'}</div>`+askRow('','Запитати ШІ, чи це правда:'):hr!==null?`<div class="check"><span>Новини за ${hrName(hr)}, спершу найголовніші</span><button id="allhr">Показати весь день</button></div>`:tab!==FC&&!S.tastes.length&&S.news.length?'<p class="tip">Потягни новину вправо, якщо тема дуже цікава, або вліво, якщо не цікава.</p>':'')+(tab===FC&&l.length?'<p class="tip">Тут редакції, які перевіряють чутки, розповідають, що виявилося неправдою.</p>'+VERD.map(([k,t,w])=>{const g=l.filter(c=>c.items.find(i=>i.fc).fc===k);return g.length?`<h3 class="prh ${k}">${t} <small>${w}</small></h3>`+g.map(card).join(''):''}).join(''):l.slice(0,shown).map((c,i)=>(i===cut?'<p class="seen"><span>Вище нове, далі те, що вже було</span></p>':'')+card(c)).join('')+(tab!==FC&&l.length>shown?'<button class="wide" id="more">Показати ще</button>':'')
-  ||`<p class="empty">${q?'За цим запитом нічого не знайдено. '+(old?'Пошук бачить новини від '+new Date(old.items[0].time).toLocaleString('uk-UA',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.':''):S.loading?'<i class="spin"></i>Завантажую новини…':tab===FC?'За останній тиждень фактчекери не публікували нічого за твоїми темами.':offline()?NONET:'Тут поки немає новин.'}</p>`)+(hidden?`<button class="wide quiet" id="hid">${showHid?'Сховати нецікаві':'Показати нецікаві'}: ${hidden}</button>`:''));
+ const chips=wc.size?`<div class="kinds mine">${[...wc].sort((a,b)=>b[1][1]-a[1][1]).map(([k,[t,n]])=>`<button data-mw="${esc(k)}" aria-pressed="${k===mw}">${esc(t)} <small>${n}</small></button>`).join('')}</div>`:'';
+ paint(chips+(only?`<div class="check"><span>Лише новини від ${esc(only)}</span><button id="unonly">Показати всі новини</button></div>`:q?`<div class="check">${watched?'<span>Ти стежиш за цією темою. Прибрати можна в налаштуваннях.</span>':'<button id="watchq">Стежити за цією темою</button>'}</div>`+askRow('','Запитати ШІ, чи це правда:'):hr!==null?`<div class="check"><span>Новини за ${hrName(hr)}, спершу найголовніші</span><button id="allhr">Показати весь день</button></div>`:tab!==FC&&!S.tastes.length&&S.news.length?'<p class="tip">Потягни новину вправо, якщо тема дуже цікава, або вліво, якщо не цікава.</p>':'')+(tab===FC&&l.length?'<p class="tip">Тут редакції, які перевіряють чутки, розповідають, що виявилося неправдою.</p>'+VERD.map(([k,t,w])=>{const g=l.filter(c=>c.items.find(i=>i.fc).fc===k);return g.length?`<h3 class="prh ${k}">${t} <small>${w}</small></h3>`+g.map(card).join(''):''}).join(''):l.slice(0,shown).map((c,i)=>(i===cut?'<p class="seen"><span>Вище нове, далі те, що вже було</span></p>':'')+card(c)).join('')+(tab!==FC&&l.length>shown?'<button class="wide" id="more">Показати ще</button>':'')
+  ||`<p class="empty">${q?'За цим запитом нічого не знайдено. '+(old?'Пошук бачить новини від '+new Date(old.items[0].time).toLocaleString('uk-UA',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.':''):S.loading?'<i class="spin"></i>Завантажую новини…':tab===ME?'Тут буде те, що цікаве саме тобі. Вибери міста й теми в налаштуваннях.':tab===FC?'За останній тиждень фактчекери не публікували нічого за твоїми темами.':offline()?NONET:'Тут поки немає новин.'}</p>`)+(hidden?`<button class="wide quiet" id="hid">${showHid?'Сховати нецікаві':'Показати нецікаві'}: ${hidden}</button>`:''));
  $('upd').textContent=(S.loading?'Оновлюю…':S.newsAt?'Оновлено о '+clock(S.newsAt):'')+(offline()?l.length?(S.newsAt?'. ':'')+NONET:'':S.errors.length?`${S.newsAt||S.loading?'. ':''}Не відповіли: ${S.errors.join(', ')}`:'');
 }
 // коли мовчать майже всі, річ не в сайтах
@@ -401,12 +403,27 @@ const slotName=d=>{const t=new Date(d.slot),n=new Date(),y=new Date();y.setDate(
 /* ---------- преса: від кого новини цікаві ---------- */
 // важливе для українця в Польщі: що саме, вирішує програма (Sources.Prio), а чи показувати вище, користувач
 const ME='Для мене',PRIO={law:'Українцям у Польщі',def:'Захист Польщі'},prio=c=>{const p=cfg.prio??[];return p.length&&c.mood>=0?c.items.map(i=>i.p).find(x=>x&&p.includes(x))??'':''};
+// чому новина на вкладці «Для мене»: список [ключ, підпис]
+const FUN='Ігри й кіно',onlyPlay=c=>c.top.length>0&&c.top.every(t=>t===FUN);
+let whyKey='',whys=new WeakMap(),mw=null;
+const wordsOf=s=>norm(s).split(/[\s,«»"]+/).filter(Boolean).map(w=>w.length>7?w.slice(0,-2):w.length>4?w.slice(0,-1):w);
+function why(c){
+ if(c.mood<0||c.items[0].fc)return [];
+ const k=JSON.stringify([cfg.prio,cfg.reg,cfg.wt,cfg.press]);if(k!==whyKey){whyKey=k;whys=new WeakMap()}
+ let r=whys.get(c);
+ if(!r){r=[];const p=prio(c);if(p)r.push([p,PRIO[p]]);
+  if(cfg.wt.length){const s=' '+norm(c.items.map(i=>[i.t,i.d,i.uk,i.ud].join(' ')).join(' ')).replace(/[^\p{L}\d]+/gu,' ')+' ';for(const w of cfg.wt)if(wordsOf(w).every(x=>s.includes(' '+x+(x.length<=4&&x.length===w.length?' ':''))))r.push(['w:'+w,w])}
+  for(const g of cfg.reg??[])if(c.items.some(i=>i.r===g))r.push(['r:'+g,S.regions?.[g]??g]);
+  if(liked(c))r.push(['press','Цікаві видання']);
+  whys.set(c,r)}
+ return c.mood>0?[...r,['mood','Схоже на цікаве']]:r}
+const wtHit=c=>cfg.wt.length>0&&why(c).some(x=>x[0][0]==='w'&&x[0][1]===':');
 const liked=c=>c.items.some(i=>cfg.press[i.s]>0);
 const pieces=n=>n+' '+(n%10===1&&n%100!==11?'новина':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'новини':'новин');
 const PRESS={
  land:[['США',['Bloomberg','Wall Street Journal','Білий дім','ФРС США','TechCrunch, ШІ','The Verge, ШІ']],
   ['Україна',['Українська правда','Укрінформ','Радіо Свобода','LB.ua','Європейська правда','Економічна правда','ITC.ua','dev.ua','Mezha','StopFake']],
-  ['Польща',['TVN24','Rzeczpospolita','OKO.press','RMF24','Polsat News','Bankier.pl','Notes from Poland','Antyweb','inPoland','Наш вибір','Ukrainian in Poland','Правова допомога, SIP','Defence24','Demagog','Demagog про політиків']],
+  ['Польща',['TVN24','Rzeczpospolita','OKO.press','RMF24','Polsat News','Bankier.pl','Notes from Poland','Antyweb','inPoland','Наш вибір','Ukrainian in Poland','Правова допомога, SIP','Defence24','GRY-Online','Demagog','Demagog про політиків']],
   ['Британія',['BBC News','BBC Україна','BBC Technology']],
   ['Інша Європа',['DW Україна','Politico Europe','The Moscow Times']]],
  kind:[['Гроші й бізнес',['Bloomberg','Wall Street Journal','Економічна правда','Bankier.pl','ФРС США']],
@@ -443,11 +460,12 @@ const VERD=[['fake','Неправда','Так писали, але це виг�
 const CLAIM=/^(фейк|маніпуляція|маніпуляції)\s*[:.]\s*/i;
 // якщо в заголовку сама вигадка, пишемо «Неправда»; якщо вже спростування, то «Фейк викрито»
 const verdict=(fc,m)=>fc==='check'?'Розбір':CLAIM.test(m.t)?fc==='fake'?'Неправда':'Перекручено':fc==='fake'?'Фейк викрито':'Маніпуляцію викрито';
+const mineTag=c=>(tab===ME?why(c).filter(x=>x[0]!=='mood'&&x[0]!=='press'):why(c).filter(x=>x[0][1]===':'&&x[0][0]==='w'||x[0]==='law'||x[0]==='def')).slice(0,1).map(x=>x[1])[0]??'';
 function card(c){
  const m=only&&q===only&&c.items.find(i=>i.s===only)||c.items.find(i=>level(i.s)===cLevel(c)),k=key(c),o=k===opened,fc=c.items.find(i=>i.fc)?.fc,tg=c.items.every(i=>i.tg),big=k===lead&&!PAGES.includes(tab),img=big?photo(c,true):m.img??photo(c);
  const cls=fc??(tg?'rumor':'ok'),st=fc?`<b class="verdict ${fc}">${verdict(fc,m)}</b>`:tg?'Не підтверджено: лише '+TG:c.own>1?`Пишуть ${c.own} ${papers(c.own)}`:c.items.length>1?`Ще ${c.items.length-1} ${c.items.length===2?'джерело':c.items.length<6?'джерела':'джерел'}`:'';
  const more=c.items.length-1,md=swipes()?c.mood:0,hot=(swipes()||tab===MP)&&md>=0?c.hot:0,pic=o&&!big&&img&&!tiny.has(img),tr=cfg.tr&&!!m.uk;
- const line=[hot?`<b class="hotl${c.heat>=100?' max':''}" title="За останні 5 годин про цю подію написали ${hot} ${papers(hot)}">${FLAME}${hotLine(c)}</b>`:big&&c.own>1?'Головне зараз':'',prio(c)?`<b class="me">${PRIO[prio(c)]}</b>`:'',md>0?'<b class="tg">Тобі цікаво</b>':md<0?'Не цікаво':'',hot?'':st].filter(Boolean).map((s,i)=>i?s.replace(/^(<b class="(?:tg|me)">)?./,x=>x.slice(0,-1)+x.at(-1).toLowerCase()):s).join(', ');
+ const line=[hot?`<b class="hotl${c.heat>=100?' max':''}" title="За останні 5 годин про цю подію написали ${hot} ${papers(hot)}">${FLAME}${hotLine(c)}</b>`:big&&c.own>1?'Головне зараз':'',mineTag(c)?`<b class="me">${esc(mineTag(c))}</b>`:'',md>0?'<b class="tg">Тобі цікаво</b>':md<0?'Не цікаво':'',hot?'':st].filter(Boolean).map((s,i)=>i?s.replace(/^(<b class="(?:tg|me)">)?./,x=>x.slice(0,-1)+x.at(-1).toLowerCase()):s).join(', ');
  return `<article class="story ${cls}${md<0?' dull':''}${big?' lead':''}${hot?c.heat>=100?' hot max':' hot':''}${pic?' pic':''}">${big&&img?`<img class="wash" src="${esc(wide(img))}" alt="" referrerpolicy="no-referrer">`:''}<button class="open-btn" data-k="${esc(k)}" aria-expanded="${o}"><span class="txt"><span class="by">${ava(m)}<span class="who">${m.tg&&!tg?TG+' ':''}${esc(m.s)}${cfg.press[m.s]>0?'<i class="fav" title="Цікаве видання"> ★</i>':''}</span><small><span class="age"><span class="${fresh(m.time)}">${age(m.time)}</span>${tr?', переклад':''}</span></small></span>${line?`<span class="status">${line}</span>`:''}<strong data-tu="${esc(m.u)}">${esc(fc?tt(m).replace(CLAIM,''):tt(m))}</strong>${big&&!o&&m.d?`<span class="lede">${esc(td(m))}</span>`:''}</span>${img?`<img class="thumb" src="${esc(big||pic?wide(img):img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}${fc?'':bars(m.s)}</button>${markBtn(c)}${o?`<div class="more">${tr?`<p class="orig">Оригінал: ${esc(m.t)}</p>`:''}${m.d?`<p>${esc(td(m))}</p>`:''}${hot||c.own>1?chron(c,hot):c.items.map(i=>`<button class="srcline" data-u="${esc(i.u)}"><span>${more?esc(tt(i)):fc?'Читати, як це перевіряли':'Читати повністю'}</span><small>${bars(i.s)}${i.tg?TG+' ':''}${esc(i.s)}, ${when(i.time)}</small></button>`).join('')}${hot?`<p class="hint">Полум’я: за 5 годин про цю подію, разом зі схожими новинами, написали ${hot} ${papers(hot)}. Градуси ростуть, що більше видань пише і що більше країн: 100° буває, коли пишуть майже всі в Україні, Польщі й світі.</p>`:''}${c.own>1?'<p class="hint">Кілька видань могли взяти новину з одного джерела, тож це ще не доказ.</p>':''}${swipes()?moodRow(c,k):''}${fc?'':askRow(k,'Перевірити в ШІ:')}</div>`:''}</article>`;
 }
 /* ---------- хронологія події ---------- */
@@ -479,6 +497,7 @@ $('list').onclick=e=>{
  const mv=e.target.closest('[data-mv]');if(mv){localStorage.mv=mv.dataset.mv;drawNews();enter($('list').querySelector('.map'));return $('list').querySelector('[data-mv][aria-pressed=true]').focus()}
  const kb=e.target.closest('[data-kd]');if(kb){const n=kb.dataset.kd;kd=kd===n?null:n;spot=null;opened=null;drawNews();return $('list').querySelector(`[data-kd="${n}"]`)?.focus({preventScroll:true})}
  const pt=e.target.closest('[data-pl]');if(pt){const n=pt.dataset.pl;spot=spot===n?null:n;opened=null;drawNews();const x=[...$('list').querySelectorAll('[data-pl]')].find(b=>b.dataset.pl===n);x?.focus({preventScroll:true});return}
+ const wb=e.target.closest('[data-mw]');if(wb){const k=wb.dataset.mw;mw=mw===k?null:k;opened=null;drawNews();return [...$('list').querySelectorAll('[data-mw]')].find(b=>b.dataset.mw===k)?.focus({preventScroll:true})}
  if(e.target.id==='watchq'){cfg.wt.push(q);save();return}
  if(e.target.id==='hid'){showHid=!showHid;return drawNews()}
  const p=e.target.closest('[data-press]');if(p){const n=p.dataset.n,v=+p.dataset.press;if(cfg.press[n]===v)delete cfg.press[n];else cfg.press[n]=v;save();return [...$('list').querySelectorAll('[data-press]')].find(b=>b.dataset.n===n&&+b.dataset.press===v)?.focus({preventScroll:true})}
@@ -535,6 +554,8 @@ const check=(v,on,label)=>`<label><input type="checkbox" value="${v}" ${on?'chec
 function drawSet(){
  if(document.activeElement!==$('city'))$('city').value=cfg.city?.name??'';
  put($('setcur'),Object.keys(CUR).map(c=>check(c,cfg.cur.includes(c),c==='UAH'?'Гривня':CUR[c])).join(''));
+ put($('setreg'),Object.entries(S.regions??{}).map(([k,t])=>check(k,(cfg.reg??[]).includes(k),t)).join(''));
+ put($('wtq'),['Hogwarts Legacy','Fortnite','Marvel','GTA','PlayStation','Netflix'].filter(w=>!cfg.wt.some(x=>x.toLowerCase()===w.toLowerCase())).map(w=>`<button type="button" data-w="${w}">+ ${w}</button>`).join(''));
  put($('settop'),S.topics.map(t=>check(t,cfg.top.includes(t),t)).join(''));
  $('setsrc').innerHTML=Object.keys(SRC).map(k=>{const r=S.rates[k]?.USD,a=S.nbp.USD;return `<label><input type="radio" name="src" value="${k}" ${k===cfg.src?'checked':''} ${k==='kan'&&!Object.keys(cfg.kan).length?'disabled':''}><span>${SRC[k][0]}<small>${SRC[k][1]}</small></span><span class="q">${k==='nbpa'?(a?num(a,4):'немає'):r?(k==='kan'&&cfg.kan.USD?'≈ ':'')+`<b class="inn">${num(r[1],4)}</b> / <b class="outt">${num(r[0],4)}</b>`:k==='kan'?'впиши нижче':'немає'}</span></label>`}).join('');
  $('kans').innerHTML=Object.entries(cfg.kan).map(([c,k])=>`<div class="chan"><span>${flag(c)}${c}: банк купує ${num(k.b,4)}, продає ${num(k.s,4)}<small>Вписано ${when(k.t)}. Зараз ≈ ${S.rates.kan?.[c]?num(S.rates.kan[c][0],4)+' і '+num(S.rates.kan[c][1],4):'…'}</small></span><button data-c="${c}" aria-label="Прибрати курс ${c}">Прибрати</button></div>`).join('');
@@ -564,6 +585,8 @@ $('kans').onclick=e=>{const b=e.target.closest('[data-c]');if(b){delete cfg.kan[
 const picked=(id,all)=>all.filter(v=>$(id).querySelector(`[value="${v}"]`).checked);
 const again=(id,v)=>$(id).querySelector(`[value="${v}"]`).focus({preventScroll:true});
 $('setcur').onchange=e=>{const v=e.target.value;cfg.cur=picked('setcur',Object.keys(CUR));if(sel&&sel!=='MY'&&!cfg.cur.includes(sel))sel=null;save();again('setcur',v)};
+$('setreg').onchange=e=>{const v=e.target.value;cfg.reg=picked('setreg',Object.keys(S.regions));save();again('setreg',v)};
+$('wtq').onclick=e=>{const b=e.target.closest('[data-w]');if(b){cfg.wt.push(b.dataset.w);save()}};
 $('settop').onchange=e=>{const v=e.target.value;cfg.top=picked('settop',S.topics);save();again('settop',v)};
 $('setsrc').onchange=e=>{const v=e.target.value;cfg.src=v;save();again('setsrc',v)};
 $('setside').onclick=e=>{const b=e.target.closest('[data-v]');if(b){cfg.side=b.dataset.v;save()}};
@@ -637,7 +660,7 @@ $('tales').onclick=()=>tale(best());
 let T=null;const LONG=9000;
 // те саме правило, що й у дайджесті: більше видань вище, теми не повторюються поспіль
 function best(){
- const pool=S.news.filter(c=>c.own&&!c.items[0].fc&&c.mood>=0&&c.top.some(t=>cfg.top.includes(t))&&!extra(c)).map(c=>({c,s:3*c.own+cLevel(c)+2*c.hot+(c.heat>=100?1e3:0)+(photo(c)?2:0)+(c.mood>0?3:0)+(prio(c)?4:0)-(Date.now()-new Date(c.items[0].time))/H/3})),out=[];
+ const pool=S.news.filter(c=>c.own&&!c.items[0].fc&&c.mood>=0&&c.top.some(t=>cfg.top.includes(t))&&!extra(c)&&(!onlyPlay(c)||wtHit(c))).map(c=>({c,s:3*c.own+cLevel(c)+2*c.hot+(c.heat>=100?1e3:0)+(photo(c)?2:0)+(c.mood>0?3:0)+(prio(c)?4:0)-(Date.now()-new Date(c.items[0].time))/H/3})),out=[];
  while(out.length<10&&pool.length){let b=0,bs=-1e9;pool.forEach((x,i)=>{const s=x.s-.8*out.filter(o=>o.top[0]===x.c.top[0]).length;if(s>bs){bs=s;b=i}});out.push(pool.splice(b,1)[0].c)}
  return out;
 }
@@ -698,7 +721,7 @@ function place(c){
 }
 function drawMap(){
  const held=document.activeElement?.dataset?.pl;lead=null;const v=LAND[localStorage.mv]?localStorage.mv:'eu',V=LAND[v],day=Date.now()-24*H,at=new Map(),cnt={};let none=0;
- for(const c of S.news){if(c.mood<0||c.items[0].fc||extra(c)||new Date(c.items[0].time)<day||c.top.length&&!c.top.some(t=>cfg.top.includes(t)))continue;
+ for(const c of S.news){if(c.mood<0||c.items[0].fc||extra(c)||onlyPlay(c)||new Date(c.items[0].time)<day||c.top.length&&!c.top.some(t=>cfg.top.includes(t)))continue;
   const p=place(c);if(!p){none++;continue}const e=kind(c);if(e)cnt[e.x[0]]=(cnt[e.x[0]]??0)+1;if(kd&&e?.x[0]!==kd)continue;const n=at.get(p[0])??{p,l:[],s:new Set(),hot:0,e:{}};n.l.push(c);if(e){const o=n.e[e.x[0]]??={x:e.x,n:0,hit:0};o.n+=c.own+3*c.hot;o.hit+=e.hit?1:0}c.items.forEach(i=>n.s.add(i.s));n.hot=Math.max(n.hot,c.hot);at.set(p[0],n)}
  const inside=n=>n.p[1]<V.lat1&&n.p[1]>V.lat0&&n.p[2]>V.lon0&&n.p[2]<V.lon1,all=[...at.values()].sort((a,b)=>b.s.size-a.s.size||b.l.length-a.l.length),now=all.filter(inside),out=all.length-now.length;
  const w=$('list').clientWidth||820,h=w*(V.lat1-V.lat0)/(V.lon1-V.lon0)*V.k,X=n=>(n.p[2]-V.lon0)/(V.lon1-V.lon0),Y=n=>(V.lat1-n.p[1])/(V.lat1-V.lat0),put=[];for(const n of now)n.k=Object.values(n.e).sort((a,b)=>b.n-a.n)[0];

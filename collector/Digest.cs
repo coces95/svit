@@ -47,7 +47,7 @@ class Digest
     /// </summary>
     public static List<Cluster> Pick(IEnumerable<Cluster> all, List<string> topics, Func<string, int> level, DateTime from, HashSet<string> seen, List<string> prio)
     {
-        var pool = all.Where(c => c.Own > 0 && c.Items[0].Fc == null && c.Items[0].Time.LocalDateTime > from && c.Top.Any(topics.Contains) && !c.Items.Any(i => seen.Contains(i.U)))
+        var pool = all.Where(c => c.Own > 0 && c.Items[0].Fc == null && c.Items[0].Time.LocalDateTime > from && c.Top.Any(t => t != Sources.Play && topics.Contains(t)) && !c.Items.Any(i => seen.Contains(i.U)))
             .Select(c => (c, s: 3.0 * c.Own + c.Items.Max(i => level(i.S)) + 0.5 * Math.Min(3, c.Top.Count) + (c.Items.Any(i => i.P != null && prio.Contains(i.P)) ? 3 : 0))).ToList();
         var res = new List<Cluster>();
         while (res.Count < 10 && pool.Count > 0)

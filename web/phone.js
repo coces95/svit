@@ -29,7 +29,9 @@ async function load(ask){
  if(ask&&!bad.length)setTimeout(()=>{const s=el('state');if(raw&&!s.hidden)s.textContent='Новини від '+new Date(JSON.parse(raw).newsAt).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})},1000);
 }
 // ---------- погода: телефон питає сам, для міста з налаштувань ----------
+let again=0,tries=0;
 async function sky(){
+ clearTimeout(again);
  const c={...HOME,...get('cfg',{}).city},k=c.lat+','+c.lon;if(weather?.k===k&&Date.now()-weather.t<18e5)return;
  try{
   const r=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${(+c.lat).toFixed(2)}&longitude=${(+c.lon).toFixed(2)}&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7&models=icon_seamless,ecmwf_ifs`)).json();
@@ -37,12 +39,13 @@ async function sky(){
   weather={k,t:Date.now(),now:r.current.temperature_2m,code:r.current.weather_code,day:!!r.current.is_day,at:r.current.time,
    days:d.time.map((t,i)=>[t,one(d,'weather_code',i),mix(d,'temperature_2m_max',i),mix(d,'temperature_2m_min',i)]).filter(x=>x[2]!==null&&x[3]!==null),
    hours:h.time.map((t,i)=>[t,mix(h,'temperature_2m',i),one(h,'weather_code',i),Math.round(mix(h,'precipitation_probability',i)??0),mix(h,'wind_speed_10m',i)??0,one(h,'is_day',i)]).filter(x=>x[1]!==null)};
-  set('weather',weather);push();
- }catch{}
+  set('weather',weather);push();tries=0;
+ }catch{if(tries<4)again=setTimeout(sky,[4e3,12e3,3e4,9e4][tries++])}
 }
 async function cities(q){
  const seen=new Set(),list=[];
- for(const lang of ['uk','pl'])try{const r=await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=${lang}`)).json();for(const x of r.results??[])if(!seen.has(x.id)){seen.add(x.id);list.push({name:x.name,lat:x.latitude,lon:x.longitude,where:[x.admin1,x.country].filter(Boolean).join(', ')})}}catch{}
+ const ask=async u=>{for(let n=0;;n++)try{return await (await fetch(u,{signal:AbortSignal.timeout(6000)})).json()}catch(e){if(n)throw e}};
+ for(const lang of ['uk','pl'])try{const r=await ask(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=${lang}`);for(const x of r.results??[])if(!seen.has(x.id)){seen.add(x.id);list.push({name:x.name,lat:x.latitude,lon:x.longitude,where:[x.admin1,x.country].filter(Boolean).join(', ')})}}catch{}
  say({t:'cities',q,list:list.slice(0,6)});
 }
 const clusters=()=>{const s=JSON.parse(raw);return [...s.news,...s.digests.flatMap(d=>d.news)]},last=c=>c.items[c.items.length-1].u;

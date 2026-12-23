@@ -532,6 +532,11 @@ input,select{font-size:16px!important}
 .story:not(.lead):not(.pic):has(.thumb):not(#x) .mark{top:14px;right:14px;z-index:2;background:rgba(0,0,0,.55);color:#fff}
 .story:not(.lead):not(.pic):has(.thumb):not(#x) .mark[aria-pressed=true]{color:var(--blue)}
 .story.pic:not(#x) .thumb{height:200px}
+
+/* погода на тиждень ховається, коли гортаєш новини */
+#week{overflow:hidden;transition:max-height .26s ease,opacity .2s,margin .26s ease,padding .26s ease,visibility .26s}
+#week.away{opacity:0;visibility:hidden;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;min-height:0!important;border-width:0!important}
+@media(prefers-reduced-motion:reduce){#week{transition:none}}
 </style></head>
 <body>
 <main class="panel" id="panel" aria-label="Світ">

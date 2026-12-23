@@ -45,10 +45,10 @@ class Digest
     /// Головне без ШІ: що більше різних видань пише про подію, то вона вища; далі надійність джерела й кількість тем.
     /// Кожна наступна новина з тієї самої теми трохи втрачає, щоб десятка не була про одне. Лише Telegram і розбори фактчекерів не беремо.
     /// </summary>
-    public static List<Cluster> Pick(IEnumerable<Cluster> all, List<string> topics, Func<string, int> level, DateTime from, HashSet<string> seen)
+    public static List<Cluster> Pick(IEnumerable<Cluster> all, List<string> topics, Func<string, int> level, DateTime from, HashSet<string> seen, List<string> prio)
     {
         var pool = all.Where(c => c.Own > 0 && c.Items[0].Fc == null && c.Items[0].Time.LocalDateTime > from && c.Top.Any(topics.Contains) && !c.Items.Any(i => seen.Contains(i.U)))
-            .Select(c => (c, s: 3.0 * c.Own + c.Items.Max(i => level(i.S)) + 0.5 * Math.Min(3, c.Top.Count))).ToList();
+            .Select(c => (c, s: 3.0 * c.Own + c.Items.Max(i => level(i.S)) + 0.5 * Math.Min(3, c.Top.Count) + (c.Items.Any(i => i.P != null && prio.Contains(i.P)) ? 3 : 0))).ToList();
         var res = new List<Cluster>();
         while (res.Count < 10 && pool.Count > 0)
         {

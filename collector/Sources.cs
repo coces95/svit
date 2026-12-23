@@ -61,6 +61,8 @@ static class Sources
         new("inPoland", "https://inpoland.net.pl/feed/", "PL", 0, None),
         new("Наш вибір", "https://naszwybir.pl/feed/", "PL", 0, None),
         new("Ukrainian in Poland", "https://ukrainianinpoland.pl/uk/feed/", "PL", 0, None, Life: true),
+        new(Sip, "https://ukraina.interwencjaprawna.pl/uk/feed/", "PL", 0, None, Life: true),
+        new("Defence24", "https://defence24.pl/_rss", "PL", 0, None),
         new("StopFake", "https://www.stopfake.org/uk/feed/", "", 3, High, Check: true),
         new("Demagog", "https://demagog.org.pl/fake_news/feed/", "", 3, High, Check: true),
         new("Demagog про політиків", "https://demagog.org.pl/wypowiedzi/feed/", "", 3, High, Check: true),
@@ -113,6 +115,33 @@ static class Sources
         if (Living.IsMatch(s) && (pl || home == "PL" || home == "UA") || pl && home == "PL" && LivingPl.IsMatch(s)) res.Add(Life);
         if (Techy.IsMatch(s)) res.Add(Tech);
         return res;
+    }
+
+    // ---------- важливе для українця в Польщі ----------
+
+    static readonly Regex
+        LawSure = R(@"карт\w+ побит|карт\w+ побуту|kart\w+ pobytu|\bcukr\b|pesel\w* ukr|status\w* ukr\b|статус\w* ukr\b|cudzoziem|legaliz\w+ (pobyt|prac)|легаліз\w+ (перебув|побут|прац|в польщ|у польщ)|українц\w+ (у|в|з) польщ|(ukraiń?[nc]\w+|uchodźc\w+( z ukrainy)?) w polsce|ukrainians in poland|obywatel\w+ ukrain|specustaw\w+.{0,40}ukrai|управлінн\w+ у справах іноземц|(іноземц|біженц|переселенц|мігрант)\w* (у|в|з) польщ|тимчасов\w+ захист\w*.{0,80}(польщ|єс\b|європ|українц)|ochron\w+ czasow\w+.{0,80}(ukrai|\bue\b|uchodź)|(дозв\w+|zezwoleni\w+) (на|na) (роботу|проживання|прац|prac|pobyt)"),
+        Who = R(@"ukraiń?[nc](y|ów|om|ami|ach|ka|ki|iec|ca)\b|українц|українк|uchodź|біженц|migra(nt|cj|ci)|мігрант|міграц|іноземц|imigra|refugee|ukrainians|foreigners"),
+        LawWord = R(@"ustaw|przepis|\bpraw(o|a|em)\b|pobyt|legaln|nielegaln|zezwoleni|dokument|\bpesel|\bzus\b|800 ?(\+|plus)|świadcze|zasił|obywatelstw|deport|wydale|azyl|\bwiz[aęy]?\b|zatrudn|\bprac[aęyo]|szk[oó]ł|podat|ubezpiecz|закон|прав[аио]\b|легал|дозв[оі]л|документ|виплат|допомог|громадянств|депорт|видвор|притул|\bвіз[аиу]\b|прац|робот|догов[оі]р|школ|податк|страхув|кордон|law\b|permit|benefits|residence|citizenship|asylum|deport"),
+        DefSure = R(@"tarcz\w+ wsch[oó]d|східн\w+ щит|щит\w* .?схід|east shield|(wschodni\w* flan\w+|flan\w+ wschodni\w*)( nato)?|східн\w+ фланг|eastern flank|(szef|minister\w*) (mon\b|obrony narodow)|\bmon (podpisa|kupi|zamówi|zamawia|planuje)|міністр\w* оборони польщ|(баз\w* (сша|нато)|baz\w* (usa|nato|amerykań\w+)).{0,60}(польщ|країні|polsc)|granic\w+ (z|polsko-?)\s?(białorus|rosj)|(кордон\w*) (з|із) білорус|wojsk\w* polski|\bwot\b|sił\w* zbrojn\w+ rp|військ\w+ польщ|польськ\w+ (військ|арм)|арм\w+ польщ|polish (army|military|armed forces)|poderwan\w* .{0,30}(myśliw|lotnict)|polsk\w+ przestrze\w+ powietrzn|повітрян\w+ прост\w+ польщ|польськ\w+ повітрян"),
+        DefWord = R(@"obron|obronn|zbroj|wojsk|\barmi|\bnato\b|\bdron|rakiet|myśliw|patriot|himars|\bschron|sabota|dywers|szpieg|hybryd|cyberatak|prowokacj|оборон|озбро|військ|\bармі|\bнато\b|дрон|ракет|винищув|укритт|саботаж|диверс|шпигун|гібридн|кібератак|провокац|defen[cs]e|military|troops|sabotage|\bspy|hybrid|missile|airspace"),
+        Threat = R(@"rosj|rosyj|\bputin|kreml|białorus|bałty|росі[яїйюс]|російськ|путін|кремл|білорус|балті|russia|kremlin|belarus|baltic");
+    const string Sip = "Правова допомога, SIP";
+    static readonly HashSet<string> Guides = [.. All.Where(f => f.Life).Select(f => f.Name)];
+    static readonly HashSet<string> PlHome = [.. All.Where(f => f.Home == "PL").Select(f => f.Name)];
+
+    /// <summary>"law": документи, права й гроші українців у Польщі; "def": захист Польщі від Росії; null: звичайна новина.</summary>
+    public static string? Prio(Item i)
+    {
+        if (i.Fc != null) return null;
+        var s = i.T + " " + i.D;
+        // порадник пише й про подарунки та знижки, тож дивимось на заголовок; юридична допомога вся про справу
+        if (i.S == Sip || Guides.Contains(i.S) && LawWord.IsMatch(i.T) || LawSure.IsMatch(i.S == "Ukrainian in Poland" ? i.T : s)) return "law";
+        if (DefSure.IsMatch(s)) return "def";
+        bool pl = Pl.IsMatch(s), home = PlHome.Contains(i.S);
+        if ((pl || home && !Us.IsMatch(s) && !Trump.IsMatch(s)) && Who.IsMatch(s) && LawWord.IsMatch(s) && (Who.IsMatch(i.T) || LawWord.IsMatch(i.T)) && !War.IsMatch(i.T)) return "law";
+        if (pl && DefWord.IsMatch(i.T) && Threat.IsMatch(s)) return "def";
+        return null;
     }
 
     static readonly HashSet<string> Polish = ["Antyweb", "Demagog", "Demagog про політиків"];

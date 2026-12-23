@@ -412,6 +412,7 @@ svg.flag{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-
 .open-btn:hover>.bars.l3 i{opacity:.8}
 .h1{color:#7fd69a}.h6{color:#f0a35c}.h24{color:#e3d275}.old{color:var(--grey)}
 .fav{font-style:normal;color:var(--part)}
+.status .me{font-weight:600;color:#ffb35c}
 .story .open-btn{padding-bottom:24px}
 .story:has(.more) .open-btn>.bars{position:static;flex:0 0 100%;order:3}
 .story:has(.more) .open-btn{flex-wrap:wrap;padding-bottom:11px}
@@ -593,6 +594,9 @@ input,select{font-size:16px!important}
     <p id="kannote" role="status"></p>
     <div id="sidebox"><h3>Який курс показує графік</h3>
     <div class="seg" id="setside"><button data-v="sell">Купую</button><button data-v="buy">Продаю</button></div></div>
+    <h3>Важливе для мене</h3>
+    <div class="checks"><label><input type="checkbox" id="plaw">Українцям у Польщі</label><label><input type="checkbox" id="pdef">Захист Польщі від Росії</label></div>
+    <p>Такі новини стоять вище за інші, частіше потрапляють у дайджест і зібрані на вкладці «Для мене». Перше: легалізація, документи, закони, робота й виплати. Друге: армія, кордон, «Східний щит», диверсії.</p>
     <h3>Теми новин</h3>
     <div class="checks" id="settop"></div>
     <p>«Побут»: документи, робота, податки й кордон для українців у Польщі.</p>
@@ -625,7 +629,7 @@ input,select{font-size:16px!important}
     <p style="margin:0 0 10px"><label>Відкривати клавішами <select class="pick" id="hot"><option value="F10">Ctrl + Alt + F10</option><option value="F9">Ctrl + Alt + F9</option><option value="">Вимкнено</option></select></label> <span id="hotnote" class="loss" hidden>Ці клавіші зайняла інша програма, вибери інші.</span></p>
     <div class="checks"><label><input type="checkbox" id="auto">Запускати разом із Windows</label></div>
     <button class="wide" id="quit">Закрити програму</button>
-    <div class="about"><img src="logo.png" width="84" height="84" alt="Логотип: планета з кільцем і словом news"><p>Світ 0.16.0 бета. Зміни зберігаються одразу на цьому комп'ютері.</p></div>
+    <div class="about"><img src="logo.png" width="84" height="84" alt="Логотип: планета з кільцем і словом news"><p>Світ 0.17.0 бета. Зміни зберігаються одразу на цьому комп'ютері.</p></div>
   </div>
   <div class="say" id="say" role="status" hidden><span></span><button class="link" id="undo">Повернути</button></div>
   </div>

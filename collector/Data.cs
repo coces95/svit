@@ -54,6 +54,8 @@ class Cfg
     public bool Tr { get; set; } = true;
     /// <summary>Показувати, що люди найбільше шукають (Google Trends)</summary>
     public bool Hype { get; set; } = true;
+    /// <summary>Що ставити вище за все: "law" справи українців у Польщі, "def" захист Польщі від Росії</summary>
+    public List<string> Prio { get; set; } = ["law", "def"];
     /// <summary>Сповіщати про термінове</summary>
     public bool Burst { get; set; } = true;
     /// <summary>Слова й теми, за якими стежимо</summary>
@@ -84,6 +86,9 @@ class Item
     /// <summary>Переклад заголовка й опису українською. null = ще не перекладали, порожньо = не вийшло</summary>
     public string? Uk { get; set; }
     public string? Ud { get; set; }
+    /// <summary>Важливе для українця в Польщі: "law", "def" або null. Рахуємо самі, у файлі не читаємо</summary>
+    string? prio; bool prioDone;
+    public string? P { get { if (!prioDone) { prio = Sources.Prio(this); prioDone = true; } return prio; } }
     /// <summary>Мова, визначена один раз: її питають дуже часто</summary>
     [System.Text.Json.Serialization.JsonIgnore] public string? Lang { get; set; }
 }
@@ -240,6 +245,7 @@ partial class Store
         c.Ch = [.. c.Ch.Where(x => Regex.IsMatch(x, @"^@\w{3,64}$")).Distinct()];
         c.All = [.. c.All.Where(c.Ch.Contains).Distinct()];
         c.Dig = [.. c.Dig.Where(x => Regex.IsMatch(x, @"^([01]\d|2[0-3]):[0-5]\d$")).Distinct().Order()];
+        c.Prio = [.. c.Prio.Where(p => p is "law" or "def").Distinct()];
         c.Press = c.Press.Where(p => p.Value is 1 or -1).ToDictionary();
         c.Kan = c.Kan.Where(k => Codes.Contains(k.Key) && k.Value.B > 0 && k.Value.S >= k.Value.B).ToDictionary();
         foreach (var (k, v) in c.Kan) if (v.M == 0 && old.Kan.TryGetValue(k, out var o) && o.B == v.B && o.S == v.S && o.T == v.T) v.M = o.M;
@@ -293,7 +299,7 @@ partial class Store
                 if (had.TryGetValue(n.U, out var o)) { if (o.T == n.T) n.Uk = o.Uk; if (o.D == n.D) n.Ud = o.Ud; } // переклад не втрачаємо
                 else if (had.Count > 0 && n.Fc == null && n.Time > now.AddHours(-6)) fresh.Add(n.U);
             // поради для українців теж виходять рідко
-            var all = got.Concat(News).Where(n => n.Time > (n.Fc != null || n.S == "Ukrainian in Poland" ? week : from) && (!n.Tg || Cfg.Ch.Contains(n.S) && (n.Top.Count > 0 || Cfg.All.Contains(n.S)))).DistinctBy(n => n.U).OrderByDescending(n => n.Time).ToList();
+            var all = got.Concat(News).Where(n => n.Time > (n.Fc != null || Sources.All.Any(f => f.Life && f.Name == n.S) ? week : from) && (!n.Tg || Cfg.Ch.Contains(n.S) && (n.Top.Count > 0 || Cfg.All.Contains(n.S)))).DistinctBy(n => n.U).OrderByDescending(n => n.Time).ToList();
             News = [.. all.Where(n => n.Fc == null).Take(1200).Concat(all.Where(n => n.Fc != null)).OrderByDescending(n => n.Time)];
             await Regroup();
             if (got.Count > 0) { NewsAt = DateTimeOffset.Now; Save("news.json", News); CheckTopics(); CheckBurst(); }
@@ -425,7 +431,7 @@ partial class Store
     {
         var n = News; var t = Tastes;
         // у картці від кожного джерела лишаємо найновіше
-        var (a, g, r, h) = await Task.Run(() => { var a = Sources.Group(n); var g = a.Select(x => x.DistinctBy(i => i.S).ToList()).ToList(); return (a, g, Sources.Near(g, t), Sources.Heat(g, a, DateTimeOffset.Now)); });
+        var (a, g, r, h) = await Task.Run(() => { foreach (var i in n) _ = i.P; var a = Sources.Group(n); var g = a.Select(x => x.DistinctBy(i => i.S).ToList()).ToList(); return (a, g, Sources.Near(g, t), Sources.Heat(g, a, DateTimeOffset.Now)); });
         if (n != News) { await Regroup(); return; } // поки рахували, новини змінилися
         full = a; groups = g; near = r; heat = h;
         if (t != Tastes) await Retaste(); // поки рахували, користувач щось позначив
@@ -506,7 +512,7 @@ partial class Store
         if (Weather is { } w) info.Add($"{Math.Round(w.Now):0}°".Replace('-', '−'));
         foreach (var c in Cfg.Cur.Where(c => c is "USD" or "EUR"))
             if (Price(c) is { } p) info.Add((c == "USD" ? "$ " : "€ ") + p.ToString("0.00", uk));
-        var news = Digest.Pick(Clusters(), Cfg.Top, Level, DateTime.Now.AddHours(-12), []).Take(5).Select(c => Title(c.Items[0])).ToList();
+        var news = Digest.Pick(Clusters(), Cfg.Top, Level, DateTime.Now.AddHours(-12), [], Cfg.Prio).Take(5).Select(c => Title(c.Items[0])).ToList();
         var line = string.Join("   ", info);
         var key = $"{at:O}|{line}|{string.Join('|', news)}";
         if (key == widgetShown) return;
@@ -533,7 +539,7 @@ partial class Store
             await RefreshNews();
             if (NewsAt is not { } at || at < start) return; // немає інтернету, спробуємо ще раз
             var seen = Digests.SelectMany(d => d.News).SelectMany(c => c.Items).Select(i => i.U).ToHashSet();
-            var news = Digest.Pick(Clusters(), Cfg.Top, Level, s.Before, seen);
+            var news = Digest.Pick(Clusters(), Cfg.Top, Level, s.Before, seen, Cfg.Prio);
             if (news.Count == 0) return;
             var made = new Digest { Slot = s.Last, News = news };
             Digests = [made, .. Digests.Take(3)];

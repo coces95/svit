@@ -9,7 +9,7 @@ jobs:
   news:
     runs-on: ubuntu-latest
     timeout-minutes: 18
-    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url || steps.d2.outputs.page_url }}' }
     env: { TZ: Europe/Warsaw, SVIT_DATA: '${{ github.workspace }}/data', DOTNET_CLI_TELEMETRY_OPTOUT: '1' }
     steps:
       - uses: actions/checkout@v7
@@ -23,4 +23,11 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with: { path: web }
       - id: d
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      # GitHub часом не одразу бачить щойно завантажений файл, тоді пробуємо ще раз
+      - if: steps.d.outcome == 'failure'
+        run: sleep 25
+      - id: d2
+        if: steps.d.outcome == 'failure'
         uses: actions/deploy-pages@v5

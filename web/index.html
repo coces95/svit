@@ -548,8 +548,6 @@ input,select{font-size:16px!important}
 .story:not(:has([aria-expanded=true])):not(#x) .by{height:26px;gap:6px;margin-bottom:3px}
 .story:not(:has([aria-expanded=true])):not(#x) .by>:first-child{transform:scale(.84);transform-origin:0 50%;margin-right:-4px}
 .story:not(:has([aria-expanded=true])):not(#x):not(.lead) .open-btn{padding:10px 14px 20px}
-.story:not(:has([aria-expanded=true])):not(#x):not(.lead) .thumb{width:96px;height:66px;border-radius:12px}
-.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .txt::before{width:94px;height:68px}
 /* вогник і його градуси внизу праворуч */
 .story:not(:has([aria-expanded=true])):not(#x) .flame{position:absolute;right:13px;bottom:17px;margin:0;z-index:1}
 .story:not(:has([aria-expanded=true])):not(#x) .deg{position:absolute;right:35px;bottom:19px;margin:0;vertical-align:0;font-size:10px;line-height:1}
@@ -573,7 +571,6 @@ input,select{font-size:16px!important}
 /* кругла кнопка: у згорнутій картці відкриває статтю, у розгорнутій (біля закладки) згортає */
 .info{position:absolute;right:10px;bottom:7px;z-index:2;width:72px;height:36px;display:grid;place-items:center;border-radius:18px;background:#484848;color:#fff}
 .info::after{content:"";position:absolute;inset:-6px -10px -7px}.info svg{width:19px;height:19px}
-.story:has(.thumb):not(.lead) .info[data-u]{width:96px}
 .hot .info{background:rgba(255,255,255,.16)}
 .info[aria-expanded=true]{top:12px;bottom:auto;right:60px;width:44px;height:44px;border-radius:50%}.info[aria-expanded=true] svg{width:22px;height:22px}.info[aria-expanded=true]::after{inset:-6px -3px}
 .story:has(.more):not(#x) .mark.mark{width:44px;height:44px}.story:has(.more) .mark svg{width:20px}
@@ -582,15 +579,6 @@ input,select{font-size:16px!important}
 .story.lead .info[aria-expanded=true]{top:12px;right:64px}
 .story:has(.thumb):not(.pic):not(.lead) .info[aria-expanded=true]{top:14px;right:64px;background:rgba(0,0,0,.55)}
 .story:not(.lead):not(.pic):not(:has(.thumb)):has(.more):not(#x) .by{height:44px;padding-right:100px}
-.story:not(:has([aria-expanded=true])):not(#x):not(.lead) .open-btn{min-height:88px;padding-bottom:28px}
-.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .open-btn{min-height:124px}
-.story:not(:has([aria-expanded=true])):not(#x) .open-btn>.bars{right:94px}.story:not(:has([aria-expanded=true])):not(#x):has(.thumb):not(.lead) .open-btn>.bars{right:118px}
-.story:not(:has([aria-expanded=true])):not(#x) .flame{right:92px;bottom:15px}.story:not(:has([aria-expanded=true])):not(#x) .deg{right:114px;bottom:17px}
-.story:not(:has([aria-expanded=true])):not(#x):has(.thumb):not(.lead) .flame{right:116px}.story:not(:has([aria-expanded=true])):not(#x):has(.thumb):not(.lead) .deg{right:138px}
-.story:not(:has([aria-expanded=true])):not(#x):not(.lead) strong::after{content:"";display:inline-block;width:76px;height:1px}.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) strong::after{width:100px}
-.story:not(:has([aria-expanded=true])):not(#x).hot:not(.lead) strong::after{width:122px}.story:not(:has([aria-expanded=true])):not(#x).hot:not(.lead):has(.thumb) strong::after{width:146px}
-.story:not(:has([aria-expanded=true])):not(#x).lead .lede,.story:not(:has([aria-expanded=true])):not(#x).lead:not(:has(.lede)) strong{padding-right:78px}
-.story:not(:has([aria-expanded=true])):not(#x).hot.lead .lede,.story:not(:has([aria-expanded=true])):not(#x).hot.lead:not(:has(.lede)) strong{padding-right:128px}
 
 /* розгорнута новина: головне, кнопка статті, а видання дрібно */
 .readbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin:2px 0 14px;border-radius:22px;background:#fff;color:#000;font-size:15px;font-weight:600}
@@ -685,6 +673,26 @@ body:has(#q:not(:placeholder-shown)) :is(#week,#fx,#my){display:none!important}
 .rt .readbtn{margin:20px 0 10px;text-decoration:none}
 .rt .rorig{display:block;width:100%;text-align:center;height:44px;border-radius:22px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:600}
 .rt h3{margin:26px 0 6px;font-size:16px}
+/* згорнута новина: більший текст, фото на всю висоту праворуч; де текст заходить на фото, воно трохи розмите й темніше */
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead) strong{font-size:16px;line-height:1.3}
+.story:not(:has([aria-expanded=true])):not(#x).lead strong{font-size:19px;line-height:1.26}
+.story:not(:has([aria-expanded=true])):not(#x) :is(.status,.hotl,.by small,.by .who){font-size:12px}
+.story:not(:has([aria-expanded=true])):not(#x) .lede{font-size:13.5px;line-height:1.4}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead) .open-btn{min-height:88px;padding-bottom:24px}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .open-btn{min-height:136px}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .txt{flex:1 0 auto;display:flex;flex-direction:column;position:relative;z-index:1}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .txt::before{content:none}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .by{padding-right:118px;margin-bottom:auto}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .by+*{margin-top:8px}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead) .thumb{top:0;right:0;width:150px;height:100%;border-radius:0 var(--r) var(--r) 0;-webkit-mask:linear-gradient(90deg,transparent,#000 44px);mask:linear-gradient(90deg,transparent,#000 44px)}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) strong{position:relative;z-index:0}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) strong::before,.story:not(:has([aria-expanded=true])):not(#x).lead:has(.thumb) .txt::before{content:"";position:absolute;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) strong::before{top:-14px;right:-14px;bottom:-24px;width:186px;border-radius:0 0 var(--r) 0;background:linear-gradient(90deg,transparent 30px,rgba(26,26,28,.62) 78px);-webkit-mask:linear-gradient(transparent,#000 16px);mask:linear-gradient(transparent,#000 16px)}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .status+strong::before{top:-34px}
+.story:not(:has([aria-expanded=true])):not(#x) .open-btn>.bars{z-index:2}
+.story:not(:has([aria-expanded=true])):not(#x).lead .thumb{-webkit-mask:linear-gradient(#000 calc(100% - 70px),transparent);mask:linear-gradient(#000 calc(100% - 70px),transparent)}
+.story:not(:has([aria-expanded=true])):not(#x).lead:has(.thumb) .txt{position:relative;z-index:1;margin-top:-84px}
+.story:not(:has([aria-expanded=true])):not(#x).lead:has(.thumb) .txt::before{left:0;right:0;top:-6px;height:104px;background:linear-gradient(rgba(26,26,28,.5),rgba(38,38,40,.72));-webkit-mask:linear-gradient(transparent,#000 22px 78px,transparent);mask:linear-gradient(transparent,#000 22px 78px,transparent)}
 </style></head>
 <body>
 <main class="panel" id="panel" aria-label="Світ">

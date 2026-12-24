@@ -591,7 +591,12 @@ input,select{font-size:16px!important}
 .more .hint{font-size:11px}
 /* скільки видань пише: рядок над заголовком розгортає новину */
 .cnt{flex:none;display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 9px;border-radius:12px;background:rgba(255,255,255,.1);color:#dcdce0;font-size:12px;white-space:nowrap}.cnt svg{width:12px;height:12px}
-.story:not(:has([aria-expanded=true])):not(#x) .cnt{align-self:flex-start;width:max-content;height:30px;margin-top:9px;padding:0 12px;border-radius:15px;font-size:12.5px;background:rgba(255,255,255,.13);color:#fff}
+/* стрілка вниз розгортає новину: торкатися можна всього низу посередині, лінії надійності під нею розступаються */
+.pn{flex:none;font-size:12px;color:var(--soft);white-space:nowrap}
+.down{position:absolute;left:50%;bottom:0;z-index:2;width:150px;height:38px;margin-left:-75px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.down svg{width:30px;height:10px;fill:none;stroke:#e6e6ea;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.lead .down{padding-bottom:12px}
+.story:not(:has([aria-expanded=true])):not(#x) .open-btn>.bars{-webkit-mask:linear-gradient(90deg,#000 calc(50% - 26px),transparent calc(50% - 20px) calc(50% + 20px),#000 calc(50% + 26px));mask:linear-gradient(90deg,#000 calc(50% - 26px),transparent calc(50% - 20px) calc(50% + 20px),#000 calc(50% + 26px))}
 .foldb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin-top:12px;border-radius:22px;background:rgba(255,255,255,.12);font-size:15px;font-weight:600}
 .digs button{white-space:nowrap}
 /* смужки не торкаються заголовка */
@@ -678,8 +683,8 @@ body:has(#q:not(:placeholder-shown)) :is(#week,#fx,#my){display:none!important}
 .story:not(:has([aria-expanded=true])):not(#x).lead strong{font-size:19px;line-height:1.26}
 .story:not(:has([aria-expanded=true])):not(#x) :is(.status,.hotl,.by small,.by .who){font-size:12px}
 .story:not(:has([aria-expanded=true])):not(#x) .lede{font-size:13.5px;line-height:1.4}
-.story:not(:has([aria-expanded=true])):not(#x):not(.lead) .open-btn{min-height:88px;padding-bottom:24px}
-.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .open-btn{min-height:164px}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead) .open-btn{min-height:88px;padding-bottom:32px}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .open-btn{min-height:146px}
 .story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .txt{flex:1 0 auto;display:flex;flex-direction:column;position:relative;z-index:1}
 .story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .txt::before{content:none}
 .story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .by{padding-right:118px;margin-bottom:auto}
@@ -688,12 +693,10 @@ body:has(#q:not(:placeholder-shown)) :is(#week,#fx,#my){display:none!important}
 .story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) strong{position:relative;z-index:0}
 .story:not(:has([aria-expanded=true])):not(#x):has(.thumb) :is(strong,.status),.story:not(:has([aria-expanded=true])):not(#x).lead:has(.thumb) .by{text-shadow:0 0 3px rgba(0,0,0,.75),0 1px 8px rgba(0,0,0,.6)}
 .story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) strong::before,.story:not(:has([aria-expanded=true])):not(#x).lead:has(.thumb) .txt::before{content:"";position:absolute;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px)}
-.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) strong::before{top:-14px;right:-14px;bottom:-63px;width:186px;border-radius:0 0 var(--r) 0;background:linear-gradient(90deg,transparent 30px,rgba(26,26,28,.54) 78px);-webkit-mask:linear-gradient(transparent,#000 16px);mask:linear-gradient(transparent,#000 16px)}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) strong::before{top:-14px;right:-14px;bottom:-32px;width:186px;border-radius:0 0 var(--r) 0;background:linear-gradient(90deg,transparent 30px,rgba(26,26,28,.54) 78px);-webkit-mask:linear-gradient(transparent,#000 16px);mask:linear-gradient(transparent,#000 16px)}
 .story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .status+strong::before{top:-34px}
 .story:not(:has([aria-expanded=true])):not(#x) .open-btn>.bars{z-index:2}
 .story:not(:has([aria-expanded=true])):not(#x):not(.lead) .txt{display:flex;flex-direction:column}
-.story:not(:has([aria-expanded=true])):not(#x).hot:not(.lead) strong::after{content:none}
-.story:not(:has([aria-expanded=true])):not(#x) .flame{bottom:27px}.story:not(:has([aria-expanded=true])):not(#x) .deg{bottom:29px}
 .story:not(:has([aria-expanded=true])):not(#x).lead .thumb{-webkit-mask:linear-gradient(#000 calc(100% - 70px),transparent);mask:linear-gradient(#000 calc(100% - 70px),transparent)}
 .story:not(:has([aria-expanded=true])):not(#x).lead:has(.thumb) .txt{position:relative;z-index:1;margin-top:-84px}
 .story:not(:has([aria-expanded=true])):not(#x).lead:has(.thumb) .txt::before{left:0;right:0;top:-6px;height:104px;background:linear-gradient(rgba(26,26,28,.44),rgba(38,38,40,.66));-webkit-mask:linear-gradient(transparent,#000 22px 78px,transparent);mask:linear-gradient(transparent,#000 22px 78px,transparent)}

@@ -19,25 +19,26 @@ static class Program
         foreach (var g in s.News.GroupBy(n => n.S).OrderByDescending(g => g.Count())) Console.Write($"{g.Key} {g.Count()}; ");
         Console.WriteLine($"\nновин {s.News.Count}, {sw.Elapsed.TotalSeconds:0} с");
         if (s.NewsAt == null || s.News.Count < 50) { Console.WriteLine("замало новин, стару сторінку не чіпаємо"); return 1; }
-        await Translate(s);
+        await Translate(s.Untranslated(4000), l => s.SetTranslations(l, true), 7);
+        await Translate(s.UntranslatedTexts(1500), s.SetTexts, 4); // початки статей: що не встигли, перекладемо наступного разу
         await s.Warm(); // після перекладу події впізнаються краще
         await File.WriteAllTextAsync(Path.Combine(site, "state.json"), s.Snapshot());
+        await File.WriteAllTextAsync(Path.Combine(site, "more.json"), s.TextsJson());
         Console.WriteLine($"готово, {sw.Elapsed.TotalSeconds:0} с");
         return 0;
     }
 
-    static async Task Translate(Store s)
+    static async Task Translate(List<object> todo, Action<List<(string U, string K, string X)>> done, int minutes)
     {
-        var todo = s.Untranslated(4000);
         if (todo.Count == 0) return;
         string a = Path.GetTempFileName(), b = a + ".out";
         await File.WriteAllTextAsync(a, JsonSerializer.Serialize(todo, Store.Json));
-        using (var p = Process.Start(new ProcessStartInfo("node", ["translate.mjs", a, b]) { UseShellExecute = false })!) await p.WaitForExitAsync();
+        using (var p = Process.Start(new ProcessStartInfo("node", ["translate.mjs", a, b]) { UseShellExecute = false, Environment = { ["TR_MINUTES"] = minutes.ToString() } })!) await p.WaitForExitAsync();
         if (File.Exists(b))
         {
             using var d = JsonDocument.Parse(await File.ReadAllTextAsync(b));
             var l = d.RootElement.EnumerateArray().Select(x => (x.GetProperty("u").GetString()!, x.GetProperty("k").GetString()!, x.GetProperty("x").GetString()!)).ToList();
-            s.SetTranslations(l, true);
+            done(l);
             Console.WriteLine($"перекладено {l.Count} з {todo.Count}");
             File.Delete(b);
         }

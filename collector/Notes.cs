@@ -69,6 +69,17 @@ partial class Store
             .Concat(pool.Where(i => i.Ud == null && i.D != "").Select(i => (object)new { u = i.U, l = Sources.Lang(i), x = i.D, k = "d" })).Take(max)];
     }
 
+    /// <summary>Початки статей, які ще не перекладено, від найновішого</summary>
+    public List<object> UntranslatedTexts(int max) => !Cfg.Tr ? [] : [.. News.Concat(Digests.SelectMany(d => d.News).Concat(Saved).SelectMany(c => c.Items)).DistinctBy(i => i.U)
+        .Where(i => Texts.TryGetValue(i.U, out var t) && t.Ub == null && Sources.Lang(i) != "uk").Take(max).Select(i => (object)new { u = i.U, l = Sources.Lang(i), x = Texts[i.U].B, k = "b" })];
+    public void SetTexts(List<(string U, string K, string X)> list)
+    {
+        foreach (var (u, _, x) in list) if (Texts.TryGetValue(u, out var t)) t.Ub = x;
+        Save("texts.json", Texts);
+    }
+    /// <summary>Для телефона: адреса, початок статті і його переклад</summary>
+    public string TextsJson() => System.Text.Json.JsonSerializer.Serialize(Texts.ToDictionary(t => t.Key, t => t.Value.Ub is { Length: > 0 } u ? new[] { t.Value.B, u } : [t.Value.B]), Json);
+
     int batches;
     /// <param name="list">адреса, "t" або "d", переклад; порожній = не вийшло, вдруге не пробуємо</param>
     public void SetTranslations(List<(string U, string K, string X)> list, bool last)

@@ -25,9 +25,11 @@ const push=()=>{if(raw)say(build())};
 async function load(ask){
  if(loading)return;loading=true;if(ask)push();
  try{const r=await fetch('state.json',{cache:'no-cache'});if(!r.ok)throw 0;const t=await r.text();JSON.parse(t);raw=t;at=Date.now();bad=[];try{(await caches.open('svit-1')).put('state.json',new Response(t))}catch{}}catch{bad=['Інтернет']}
- loading=false;push();sky();
+ loading=false;push();sky();more();
  if(ask&&!bad.length)setTimeout(()=>{const s=el('state');if(raw&&!s.hidden)s.textContent='Новини від '+new Date(JSON.parse(raw).newsAt).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})},1000);
 }
+// початки статей лежать окремо: спершу показуємо новини, тоді тихо довантажуємо
+async function more(){try{const r=await fetch('more.json',{cache:'no-cache'});if(r.ok)say({t:'texts',v:await r.json()})}catch{}}
 // ---------- погода: телефон питає сам, для міста з налаштувань ----------
 let again=0,tries=0;
 async function sky(){

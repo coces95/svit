@@ -95,6 +95,15 @@ class Item
     public string? P { get { if (!prioDone) { prio = Sources.Prio(this); prioDone = true; } return prio; } }
     /// <summary>Мова, визначена один раз: її питають дуже часто</summary>
     [System.Text.Json.Serialization.JsonIgnore] public string? Lang { get; set; }
+    /// <summary>Початок статті, до 100 слів, якщо видання саме дає його у своїй стрічці. Лежить окремо, у Store.Texts</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public string? B { get; set; }
+}
+
+/// <summary>Початок статті: мовою видання і українською (null = ще не перекладали)</summary>
+class Body
+{
+    public string B { get; set; } = "";
+    public string? Ub { get; set; }
 }
 
 /// <summary>Запит, який зараз часто шукають: G країна, N приблизно скільки разів</summary>
@@ -144,6 +153,8 @@ partial class Store
 
     public Cfg Cfg { get; private set; }
     public List<Item> News { get; private set; }
+    /// <summary>Початки статей за адресою. Окремо від новин, щоб список лишався легким</summary>
+    public Dictionary<string, Body> Texts { get; private set; } = [];
     public Dictionary<string, Dictionary<string, double[]>> Rates { get; } = [];
     public Dictionary<string, double> Nbp { get; } = [];
     public Dictionary<string, List<object[]>> HistNbp { get; } = [];
@@ -178,6 +189,7 @@ partial class Store
         // чотири дайджести на день; свої години й вимкнений дайджест не чіпаємо
         if (Cfg.Ver < 6) { if (Cfg.Dig is ["10:00", "23:00"]) Cfg.Dig = ["10:00", "16:00", "19:00", "23:00"]; Cfg.Ver = 6; }
         News = Load<List<Item>>("news.json") ?? [];
+        Texts = Load<Dictionary<string, Body>>("texts.json") ?? [];
         Tastes = Load<List<Taste>>("taste.json") ?? [];
         Digests = Load<List<Digest>>("digest.json") ?? [];
         Saved = Load<List<Cluster>>("saved.json") ?? [];
@@ -316,7 +328,7 @@ partial class Store
             var all = got.Concat(News).Where(n => n.Time > (n.Fc != null || Sources.All.Any(f => f.Life && f.Name == n.S) ? week : from) && (!n.Tg || Cfg.Ch.Contains(n.S) && (n.Top.Count > 0 || Cfg.All.Contains(n.S)))).Where(n => n.R == null || n.Top.Count > 0 || Cfg.Reg.Contains(n.R)).DistinctBy(n => n.U).OrderByDescending(n => n.Time).ToList();
             News = [.. all.Where(n => n.Fc == null).Take(2200).Concat(all.Where(n => n.Fc != null)).OrderByDescending(n => n.Time)];
             await Regroup();
-            if (got.Count > 0) { NewsAt = DateTimeOffset.Now; Save("news.json", News); CheckTopics(); CheckBurst(); }
+            if (got.Count > 0) { NewsAt = DateTimeOffset.Now; Save("news.json", News); KeepTexts(got); CheckTopics(); CheckBurst(); }
         }
         finally { Loading = false; newsGate.Release(); }
         Changed?.Invoke();
@@ -387,6 +399,37 @@ partial class Store
         return [.. res.OrderByDescending(t => t.N).Take(6)];
     }
 
+    void KeepTexts(List<Item> got)
+    {
+        foreach (var n in got) if (n.B != null && (!Texts.TryGetValue(n.U, out var t) || t.B != n.B)) Texts[n.U] = new Body { B = n.B };
+        var live = News.Concat(Digests.SelectMany(d => d.News).Concat(Saved).SelectMany(c => c.Items)).Select(n => n.U).ToHashSet();
+        foreach (var u in Texts.Keys.Where(u => !live.Contains(u)).ToList()) Texts.Remove(u);
+        Save("texts.json", Texts);
+    }
+
+    /// <summary>Перші 100 слів; обриваємо на кінці речення, якщо він недалеко</summary>
+    public static string Start(string s)
+    {
+        var w = s.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (w.Length <= 110) return string.Join(' ', w);
+        for (int i = 109; i >= 70; i--) if (Regex.IsMatch(w[i], "[.!?…][»”\"]?$") && w[i].Length > 3) return string.Join(' ', w[..(i + 1)]);
+        return string.Join(' ', w[..100]).TrimEnd(',', ';', ':', '-', '–', '—') + "…";
+    }
+    /// <summary>Службове, яке сайти додають до тексту: прохання про пожертву, меню, «допис уперше з'явився на…»</summary>
+    static string Tidy(string s)
+    {
+        if (s.Contains("Search Select Category")) return "";
+        s = Regex.Replace(s, @"^Keep our news free from paywalls.*?(cannot do what we do without your support\.|donat\w+ (here|now)\W*|without your support\W*)\s*", "", RegexOptions.IgnoreCase);
+        if (s.StartsWith("Keep our news free")) return "";
+        s = Regex.Replace(s, @"\s*(The post .{3,300} (appeared first on|first appeared on) .*|Artykuł .{3,300} pochodzi z serwisu .*|(Запис|Допис|Сообщение) .{3,300} (вперше з.явив?|появил|сначала).*)$", "");
+        return Regex.Replace(s, @"\s+([,.;:!?])", "$1").Trim();
+    }
+    static string? More(string desc, params string?[] full)
+    {
+        var best = full.Select(x => Start(Tidy(Clean(x, 6000)))).MaxBy(x => x.Length)!;
+        return best.Length > desc.Length + 40 ? best : null;
+    }
+
     static string Clean(string? html, int max)
     {
         if (string.IsNullOrEmpty(html)) return "";
@@ -415,6 +458,8 @@ partial class Store
             var raw = V("description") ?? V("summary");
             var desc = Regex.Replace(Clean(raw, 320), @"^\[CDATA\[\s*|\s*\]\]>?$", "");
             if (Regex.IsMatch(desc, "^Artykuł .*pochodzi z serwisu")) desc = ""; // службовий рядок Demagog
+            // повний текст деякі видання самі кладуть у стрічку під різними назвами
+            var more = More(desc, [raw, .. e.Elements().Where(x => x.Name.LocalName is "encoded" or "fulltext" or "full-text" || x.Name.LocalName == "content" && x.Name.NamespaceName.EndsWith("Atom")).Select(x => x.Value)]);
             var top = Sources.Classify(title, desc, url, f.Home);
             if (f.Tech && !top.Contains(Sources.Tech)) top.Add(Sources.Tech);
             if (f.Life && !top.Contains(Sources.Life)) top.Add(Sources.Life);
@@ -436,7 +481,7 @@ partial class Store
                 ?? e.Descendants().FirstOrDefault(x => x.Name.LocalName is "thumbnail" or "content" && x.Name.NamespaceName.Contains("mrss", StringComparison.OrdinalIgnoreCase))?.Attribute("url")?.Value
                 ?? (raw == null ? null : Regex.Match(raw, "<img[^>]+src=[\"']([^\"']+)", RegexOptions.IgnoreCase) is { Success: true } m ? WebUtility.HtmlDecode(m.Groups[1].Value) : null);
             var now = DateTimeOffset.Now;
-            res.Add(new Item { T = title, U = url, S = f.Name, D = desc == title ? "" : desc, Img = HttpUrl(img, true), Time = time > now ? now : time, Top = top, X = top.Count == 0, Fc = fc, R = f.Reg });
+            res.Add(new Item { T = title, U = url, S = f.Name, D = desc == title ? "" : desc, B = more, Img = HttpUrl(img, true), Time = time > now ? now : time, Top = top, X = top.Count == 0, Fc = fc, R = f.Reg });
         }
         return f.Play || f.Reg != null ? [.. res.OrderByDescending(i => i.Time).Take(f.Play ? 15 : 25)] : res;
     }
@@ -454,11 +499,11 @@ partial class Store
             var lines = Regex.Split(text.Groups[1].Value, @"<br\s*/?>").Select(x => Sources.Unsign(Clean(x, 400))).Where(x => x.Length > 2).ToList();
             if (lines.Count == 0 || lines.Any(l => Sources.Ad.IsMatch(l))) continue;
             var title = Clean(lines[0], 180);
-            var body = Clean(string.Join(" ", lines.Skip(1)), 320);
+            var body = Clean(string.Join(" ", lines.Skip(1)), 320); var more = More(body, string.Join(" ", lines.Skip(1)));
             // канал про все пише не лише про Україну, тож «війна» там ще не означає війну в Україні
             var top = Sources.Classify(title, body, "", every && !ch.Equals(Sources.Home, StringComparison.OrdinalIgnoreCase) ? "" : "UA");
             if (top.Count == 0 && !every) continue;
-            res.Add(new Item { T = title, U = "https://t.me/" + post.Groups[1].Value, S = ch, D = body, Time = t, Top = top, Tg = true });
+            res.Add(new Item { T = title, U = "https://t.me/" + post.Groups[1].Value, S = ch, D = body, B = more, Time = t, Top = top, Tg = true });
         }
         if (res.Count == 0 && !html.Contains("tgme_widget_message_text")) throw new FormatException("Канал закритий або не існує");
         return res;

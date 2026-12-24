@@ -58,7 +58,7 @@ async function toggle(k){
  if(old&&!calm.matches){folding=true;old.style.overflow='hidden';await move(old,[{height:old.offsetHeight+'px',opacity:1},{height:'0px',paddingTop:'0px',opacity:0}],150)?.finished.catch(()=>{});folding=false}
  const top=art()?.getBoundingClientRect().top,im0=art()?.querySelector('.thumb'),ph=im0?.getBoundingClientRect(),tx=art()?.querySelector('.txt')?.getBoundingClientRect();
  if(im0?.complete&&im0.naturalWidth<360)tiny.add(im0.getAttribute('src'));const wasPic=art()?.matches('.pic');
- const was=opened;opened=was===k?null:k;full=null;reading(opened);if(was&&was!==k)redraw(was);redraw(k);
+ const was=opened;opened=was===k?null:k;full=null;og=false;reading(opened);if(was&&was!==k)redraw(was);redraw(k);
  const now=art();if(!now)return;
  if(top!==undefined){$('feed').scrollTop+=now.getBoundingClientRect().top-top;
   // стрічка вже на самому верху й прокрутити нікуди: картка й усе під нею плавно під'їжджають
@@ -94,6 +94,9 @@ function ago(t){const m=Math.max(0,Math.round((Date.now()-new Date(t))/6e4));ret
 // у стрічці час коротший
 const age=t=>ago(t).replace(' тому','');
 // заголовок і опис: переклад, якщо він є; оригінал завжди видно в розгорнутій новині
+// телефон: іншомовну статтю відкриваємо в перекладачі Google. Bloomberg і WSJ його не пускають
+let og=false;const trans=i=>DIRECT&&cfg.tr&&!!i.uk&&!i.tg&&!/\/\/([\w-]+\.)*(bloomberg|wsj|barrons|marketwatch|dowjones)\.com\//.test(i.u);
+const openUrl=(u,o)=>{const i=DIRECT&&[...S.news,...S.digests.flatMap(d=>d.news),...S.saved,...kept].flatMap(c=>c.items).concat((S.trends??[]).flatMap(t=>t.news)).find(i=>i.u===u);post(i&&trans(i)?{t:'open',u,tr:o?1:2}:{t:'open',u})};
 const tt=i=>cfg.tr&&i.uk||i.t,td=i=>cfg.tr&&i.ud||i.d;
 // колір часу: до години зелений, до 6 годин помаранчевий, до доби жовтий, далі сірий
 const fresh=t=>{const h=(Date.now()-new Date(t))/36e5;return h<1?'h1':h<6?'h6':h<24?'h24':'old'};
@@ -513,9 +516,9 @@ const mineTag=c=>(tab===ME?why(c).filter(x=>x[0]!=='mood'&&x[0]!=='press'):why(c
 function card(c){
  const m=only&&q===only&&c.items.find(i=>i.s===only)||c.items.find(i=>level(i.s)===cLevel(c)),k=key(c),o=k===opened,fc=c.items.find(i=>i.fc)?.fc,tg=c.items.every(i=>i.tg),big=k===lead&&!PAGES.includes(tab),img=big?photo(c,true):m.img??photo(c);
  const cls=fc??(tg?'rumor':'ok'),st=fc?`<b class="verdict ${fc}">${verdict(fc,m)}</b>`:tg?'Не підтверджено: лише '+TG:c.own>1?`Пишуть ${c.own} ${papers(c.own)}`:c.items.length>1?`Ще ${c.items.length-1} ${c.items.length===2?'джерело':c.items.length<6?'джерела':'джерел'}`:'';
- const more=c.items.length-1,md=swipes()?c.mood<0&&tab!==ME&&!noped(c)?0:c.mood:0,hot=(swipes()||tab===MP)&&md>=0?c.hot:0,pic=o&&!big&&img&&!tiny.has(img),tr=cfg.tr&&!!m.uk;
+ const more=c.items.length-1,md=swipes()?c.mood<0&&tab!==ME&&!noped(c)?0:c.mood:0,hot=(swipes()||tab===MP)&&md>=0?c.hot:0,pic=o&&!big&&img&&!tiny.has(img),tr=cfg.tr&&!!m.uk,sw=o&&DIRECT&&tr&&!m.tg,org=sw&&og;
  const line=[hot?`<b class="hotl${c.heat>=100?' max':''}" title="За останні 5 годин про цю подію написали ${hot} ${papers(hot)}">${FLAME}${hotLine(c)}</b>`:big&&c.own>1?'Головне зараз':'',mineTag(c)?`<b class="me">${esc(mineTag(c))}</b>`:'',md>0?'<b class="tg">Тобі цікаво</b>':md<0?'Не цікаво':'',hot?'':st].filter(Boolean).map((s,i)=>i?s.replace(/^(<b class="(?:tg|me)">)?./,x=>x.slice(0,-1)+x.at(-1).toLowerCase()):s).join(', ');
- return `<article class="story ${cls}${md<0?' dull':''}${big?' lead':''}${hot?c.heat>=100?' hot max':' hot':''}${pic?' pic':''}">${big&&img?`<img class="wash" src="${esc(wide(img))}" alt="" referrerpolicy="no-referrer">`:''}<button class="open-btn" data-k="${esc(k)}" aria-expanded="${o}"><span class="txt"><span class="by">${ava(m)}<span class="who">${m.tg&&!tg?TG+' ':''}${esc(m.s)}${cfg.press[m.s]>0?'<i class="fav" title="Цікаве видання"> ★</i>':''}</span><small><span class="age"><span class="${fresh(m.time)}">${age(m.time)}</span>${tr?', переклад':''}</span></small></span>${line?`<span class="status">${line}</span>`:''}<strong data-tu="${esc(m.u)}">${esc(fc?tt(m).replace(CLAIM,''):tt(m))}</strong>${big&&!o&&m.d?`<span class="lede">${esc(td(m))}</span>`:''}</span>${img?`<img class="thumb" src="${esc(big||pic?wide(img):img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}${fc?'':bars(m.s)}</button>${markBtn(c)}${infoBtn(k,o,m.u)}${o?`<div class="more">${tr?`<p class="orig">Оригінал: ${esc(m.t)}</p>`:''}${m.d?`<p>${esc(td(m))}</p>`:''}${DIRECT?`<button class="readbtn" data-u="${esc(m.u)}">${fc?'Читати, як це перевіряли':'Читати статтю'} ${OUT}</button>`:''}${hot||c.own>1?chron(c,hot):few(k,(DIRECT?c.items.filter(i=>i!==m):c.items).map(i=>`<button class="srcline" data-u="${esc(i.u)}"><span>${more?esc(tt(i)):fc?'Читати, як це перевіряли':'Читати повністю'}</span><small>${bars(i.s)}${i.tg?TG+' ':''}${esc(i.s)}, ${when(i.time)}</small></button>`))}${hot&&!DIRECT?`<p class="hint">Полум’я: за 5 годин про цю подію, разом зі схожими новинами, написали ${hot} ${papers(hot)}. Градуси ростуть, що більше видань пише і що більше країн: 100° буває, коли пишуть майже всі в Україні, Польщі й світі.</p>`:''}${c.own>1&&!DIRECT?'<p class="hint">Кілька видань могли взяти новину з одного джерела, тож це ще не доказ.</p>':''}${swipes()&&!DIRECT?moodRow(c,k):''}${fc?'':askRow(k,'Перевірити в ШІ:')}</div>`:''}</article>`;
+ return `<article class="story ${cls}${md<0?' dull':''}${big?' lead':''}${hot?c.heat>=100?' hot max':' hot':''}${pic?' pic':''}">${big&&img?`<img class="wash" src="${esc(wide(img))}" alt="" referrerpolicy="no-referrer">`:''}<button class="open-btn" data-k="${esc(k)}" aria-expanded="${o}"><span class="txt"><span class="by">${ava(m)}<span class="who">${m.tg&&!tg?TG+' ':''}${esc(m.s)}${cfg.press[m.s]>0?'<i class="fav" title="Цікаве видання"> ★</i>':''}</span><small><span class="age"><span class="${fresh(m.time)}">${age(m.time)}</span>${tr&&!org?', переклад':''}</span></small></span>${line?`<span class="status">${line}</span>`:''}<strong data-tu="${esc(m.u)}">${esc(org?m.t:fc?tt(m).replace(CLAIM,''):tt(m))}</strong>${big&&!o&&m.d?`<span class="lede">${esc(td(m))}</span>`:''}</span>${img?`<img class="thumb" src="${esc(big||pic?wide(img):img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}${fc?'':bars(m.s)}</button>${markBtn(c)}${infoBtn(k,o,m.u)}${o?`<div class="more">${sw?`<div class="seg lng" role="group" aria-label="Мова новини"><button data-og="0" aria-pressed="${!og}">Українською</button><button data-og="1" aria-pressed="${og}">Оригінал</button></div>`:tr?`<p class="orig">Оригінал: ${esc(m.t)}</p>`:''}${m.d?`<p>${esc(org?m.d:td(m))}</p>`:''}${DIRECT?`<button class="readbtn" data-u="${esc(m.u)}">${fc?'Читати, як це перевіряли':!sw||!trans(m)?'Читати статтю':org?'Читати оригінал':'Читати українською'} ${OUT}</button>`:''}${hot||c.own>1?chron(c,hot):few(k,(DIRECT?c.items.filter(i=>i!==m):c.items).map(i=>`<button class="srcline" data-u="${esc(i.u)}"><span>${more?esc(tt(i)):fc?'Читати, як це перевіряли':'Читати повністю'}</span><small>${bars(i.s)}${i.tg?TG+' ':''}${esc(i.s)}, ${when(i.time)}</small></button>`))}${hot&&!DIRECT?`<p class="hint">Полум’я: за 5 годин про цю подію, разом зі схожими новинами, написали ${hot} ${papers(hot)}. Градуси ростуть, що більше видань пише і що більше країн: 100° буває, коли пишуть майже всі в Україні, Польщі й світі.</p>`:''}${c.own>1&&!DIRECT?'<p class="hint">Кілька видань могли взяти новину з одного джерела, тож це ще не доказ.</p>':''}${swipes()&&!DIRECT?moodRow(c,k):''}${fc?'':askRow(k,'Перевірити в ШІ:')}</div>`:''}</article>`;
 }
 /* ---------- хронологія події ---------- */
 const WORDS={один:1,одна:1,двоє:2,дві:2,троє:3,три:3,четверо:4,чотири:4,"п'ятеро":5,"п'ять":5,шестеро:6,шість:6,семеро:7,сім:7,восьмеро:8,вісім:8,"дев'ятеро":9,"дев'ять":9,десятеро:10,десять:10,одинадцять:11,дванадцять:12};
@@ -553,7 +556,8 @@ $('list').onclick=e=>{
  if(e.target.id==='hid'){showHid=!showHid;return drawNews()}
  const p=e.target.closest('[data-press]');if(p){const n=p.dataset.n,v=+p.dataset.press;if(cfg.press[n]===v)delete cfg.press[n];else cfg.press[n]=v;save();return [...$('list').querySelectorAll('[data-press]')].find(b=>b.dataset.n===n&&+b.dataset.press===v)?.focus({preventScroll:true})}
  const on=e.target.closest('[data-only]');if(on){$('q').value=q=on.dataset.only;return go('Усі')}
- const u=e.target.closest('[data-u]');if(u){opensAdd(withLink(u.dataset.u),2);return post({t:'open',u:u.dataset.u})}
+ const lg=e.target.closest('[data-og]');if(lg){og=lg.dataset.og==='1';drawNews();return $('list').querySelector(`[data-og="${+og}"]`)?.focus({preventScroll:true})}
+  const u=e.target.closest('[data-u]');if(u){opensAdd(withLink(u.dataset.u),2);return openUrl(u.dataset.u,og&&u.matches('.readbtn'))}
  const s=e.target.closest('[data-ask]');if(s){const c=[...S.news,...S.digests.flatMap(d=>d.news),...kept].find(c=>key(c)===s.dataset.for);return post({t:'ask',to:s.dataset.ask,text:c?askNews(c):askText(q)})}
  const mk=e.target.closest('[data-mark]');if(mk)return mark(mk);
  const g=e.target.closest('[data-dig]');if(g){dig=+g.dataset.dig;opened=null;drawNews();enter($('list').querySelector('.digest'));return $('list').querySelector('[data-dig][aria-pressed=true]').focus()}
@@ -561,7 +565,7 @@ $('list').onclick=e=>{
  const al=e.target.closest('[data-all]');if(al){const k=al.dataset.all,get=()=>[...$('list').querySelectorAll('[data-all]')].find(x=>x.dataset.all===k),y=al.getBoundingClientRect().top;full=full===k?null:k;drawNews();const b=get();if(!b)return;
    if(full){const l=[...b.parentElement.querySelectorAll('.srcline')].slice(3);l.forEach(x=>enter(x));l[0].focus({preventScroll:true})}else{$('feed').scrollTop+=b.getBoundingClientRect().top-y;b.focus({preventScroll:true})}return}
   const inf=e.target.closest('[data-info]');if(inf)return toggle(inf.dataset.info);
- const b=e.target.closest('[data-k]');if(b){const u=DIRECT&&b.getAttribute('aria-expanded')==='true'&&b.querySelector('strong')?.dataset.tu;if(!u)return toggle(b.dataset.k);opensAdd(byKey(b.dataset.k),2);post({t:'open',u})}
+ const b=e.target.closest('[data-k]');if(b){const u=DIRECT&&b.getAttribute('aria-expanded')==='true'&&b.querySelector('strong')?.dataset.tu;if(!u)return toggle(b.dataset.k);opensAdd(byKey(b.dataset.k),2);openUrl(u,og)}
 };
 function mark(b,c=(tab===DG?S.digests[dig].news:tab===SV?kept:S.news).find(c=>key(c)===b.dataset.mark)){
  if(!c)return;
@@ -696,7 +700,7 @@ function drawHype(){
  put($('hype'),`<div class="hy"><span>Люди шукають</span><div class="hyl">${l.map(t=>`<button data-hy="${esc(t.g+t.q)}" aria-expanded="${t===o}" aria-pressed="${t===o}" title="${t.g==='PL'?'Польща':'Україна'}: ${many(t.n)} запитів">${flag(HYF[t.g])}${esc(t.q)} <small>${many(t.n)}</small></button>`).join('')}</div></div>${o?`<div class="hyn">${o.news.map(i=>`<button data-u="${esc(i.u)}"><b>${esc(tt(i))}</b><small>${esc(i.s)}</small></button>`).join('')}</div>`:''}`);
  const e=$('hype').querySelector('.hyl');if(e.scrollLeft!==x)e.scrollLeft=x;
 }
-$('hype').onclick=e=>{const u=e.target.closest('[data-u]');if(u)return post({t:'open',u:u.dataset.u});const b=e.target.closest('[data-hy]');if(b){const k=b.dataset.hy;hy=hy===k?null:k;drawHype();[...$('hype').querySelectorAll('[data-hy]')].find(x=>x.dataset.hy===k)?.focus({preventScroll:true});if(hy)enter($('hype').querySelector('.hyn'))}};
+$('hype').onclick=e=>{const u=e.target.closest('[data-u]');if(u)return openUrl(u.dataset.u);const b=e.target.closest('[data-hy]');if(b){const k=b.dataset.hy;hy=hy===k?null:k;drawHype();[...$('hype').querySelectorAll('[data-hy]')].find(x=>x.dataset.hy===k)?.focus({preventScroll:true});if(hy)enter($('hype').querySelector('.hyn'))}};
 $('hype').addEventListener('wheel',e=>{const l=e.target.closest('.hyl');if(l&&!e.deltaX&&l.scrollWidth>l.clientWidth){const x=l.scrollLeft;l.scrollLeft+=e.deltaY;if(l.scrollLeft!==x)e.preventDefault()}},{passive:false});
 
 /* ---------- пульс дня: скільки новин виходило щогодини ---------- */
@@ -741,7 +745,7 @@ $('tale').onpointerdown=e=>{hold(true);if(T)T.at=Date.now()};$('tale').onpointer
 $('tale').onpointerover=e=>{if(e.target.closest('.tbody'))hold(true)};$('tale').onpointerout=e=>{if(e.target.closest('.tbody')&&!e.relatedTarget?.closest?.('.tbody'))hold(false)};
 $('tale').onclick=e=>{if(!T)return;const c=T.list[T.i],g=e.target.closest('[data-go]');
  if(g){const d=+g.dataset.go;if(!d)return endTale();if(e.detail&&Date.now()-T.at>400)return;return step(d)} // довге натискання лише зупиняє час
- const u=e.target.closest('[data-u]');if(u){opensAdd(withLink(u.dataset.u),2);return post({t:'open',u:u.dataset.u})}
+ const u=e.target.closest('[data-u]');if(u){opensAdd(withLink(u.dataset.u),2);return openUrl(u.dataset.u)}
  const mk=e.target.closest('[data-mark]');if(mk)return mark(mk,c);
  if(e.target.closest('[data-feed]')){endTale();jump({to:'card',v:key(c)})}};
 function taleKey(e){if(e.key==='Escape')endTale();else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else if(e.key===' '&&!e.target.closest('.tact')){e.preventDefault();hold(T.run?.playState==='running')}}

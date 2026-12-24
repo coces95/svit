@@ -55,15 +55,17 @@ const INSIDE=['lb.ua','itc.ua','rmf24.pl','antyweb.pl','defence24.pl','oko.press
 // решта: звичайне посилання, айфон показує його у віконці поверх програми, а «Світ» лишається на тому самому місці
 const out=u=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove()};
 let shut=null;
-function read(u){
+// та сама стаття українською: перекладач Google. Усередині «Світу» він себе показувати не дозволяє
+const gt=u=>{const x=new URL(u);x.protocol='https:';x.host=x.hostname.replace(/-/g,'--').replace(/\./g,'-')+'.translate.goog';for(const [k,v] of [['sl','auto'],['tl','uk'],['hl','uk']])x.searchParams.set('_x_tr_'+k,v);return x.href};
+function read(u,tr){
  shut?.(true);const back=document.activeElement,r=document.createElement('section');r.id='read';r.setAttribute('role','dialog');r.setAttribute('aria-modal','true');
  r.innerHTML='<header><button type="button" class="rx" aria-label="Закрити статтю"><svg width="14" height="14" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l10 10M11 1L1 11"/></svg></button><b></b><button type="button" class="ro">На сайті</button></header><div class="rb"><p><i class="spin"></i> Завантажую статтю…</p></div>';
  let name='';try{name=clusters().flatMap(c=>c.items).find(i=>i.u===u)?.s??''}catch{}
  name||=new URL(u).hostname.replace(/^www\./,'');r.querySelector('b').textContent=name;r.setAttribute('aria-label','Стаття: '+name);
  const f=document.createElement('iframe');f.title=name;f.referrerPolicy='no-referrer';f.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');f.allow='fullscreen';f.src=u;
- f.onload=()=>r.classList.add('ready');setTimeout(()=>r.classList.add('soon'),2500);setTimeout(()=>{if(!r.classList.contains('ready'))r.querySelector('.rb p').textContent='Сайт відповідає повільно. Зачекай або натисни «На сайті».'},8000);r.querySelector('.rb').append(f);document.body.append(r);void r.offsetHeight;r.classList.add('on');r.querySelector('.rx').focus({preventScroll:true});
+ f.onload=()=>r.classList.add('ready');setTimeout(()=>r.classList.add('soon'),2500);setTimeout(()=>{if(!r.classList.contains('ready'))r.querySelector('.rb p').textContent='Сайт відповідає повільно. Зачекай або натисни кнопку вгорі праворуч.'},8000);r.querySelector('.rb').append(f);document.body.append(r);void r.offsetHeight;r.classList.add('on');r.querySelector('.rx').focus({preventScroll:true});
  shut=now=>{shut=null;r.classList.remove('on');r.style.transform='';if(now)r.remove();else setTimeout(()=>r.remove(),260);if(back?.isConnected)back.focus({preventScroll:true})};
- r.querySelector('.rx').onclick=()=>shut?.();r.querySelector('.ro').onclick=()=>out(u);
+ r.querySelector('.rx').onclick=()=>shut?.();r.querySelector('.ro').onclick=()=>out(tr?gt(u):u);if(tr)r.querySelector('.ro').textContent='Українською';
  // потягни шапку вниз, щоб закрити
  const h=r.querySelector('header');let y=null,d=0;
  h.addEventListener('touchstart',e=>{y=e.touches[0].clientY;d=0;r.classList.add('drag')},{passive:true});
@@ -74,7 +76,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&shut){e.stopPropagation();sh
 const DO={
  async ready(){try{raw=await (await caches.match('state.json'))?.text()??null}catch{}if(raw)push();say({t:'shown'});load()},
  refresh(){load(true)},
- open(m){if(!/^https?:/.test(m.u))return;const h=new URL(m.u).hostname;m.u.startsWith('https:')&&INSIDE.some(x=>h===x||h.endsWith('.'+x))?read(m.u):out(m.u)},
+ open(m){if(!/^https?:/.test(m.u))return;if(m.tr===2)return out(gt(m.u));const h=new URL(m.u).hostname;m.u.startsWith('https:')&&INSIDE.some(x=>h===x||h.endsWith('.'+x))?read(m.u,m.tr===1):out(m.u)},
  ask(m){navigator.clipboard?.writeText(m.text).then(()=>{localStorage.asked=1}).catch(()=>say({t:'copyfail'}));window.open(m.to==='gemini'?'https://gemini.google.com/app':'https://claude.ai/new','_blank','noopener')},
  save(m){let l=get('saved',[]);if(m.on){const c=clusters().find(c=>last(c)===m.u);if(c&&!l.some(x=>last(x)===m.u))l=[c,...l].slice(0,200)}else l=l.filter(c=>last(c)!==m.u);set('saved',l)},
  taste(m){const l=get('tastes',[]).filter(t=>t.u!==m.u);if(m.v){const c=clusters().find(c=>c.items.some(i=>i.u===m.u));if(c)l.unshift({u:m.u,t:c.items[0].uk||c.items[0].t,good:m.v>0,r:[...roots(c)]})}set('tastes',l.slice(0,300));setTimeout(push,400)},

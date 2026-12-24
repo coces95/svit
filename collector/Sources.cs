@@ -179,7 +179,7 @@ static class Sources
     }
 
     static readonly HashSet<string> Polish = ["Antyweb", "GRY-Online", "Demagog", "Demagog про політиків"];
-    static readonly Regex RuLetters = R("[ыэъё]"), UkLetters = R("[іїєґ]"), RuWords = R(@"\b(и|что|как|из|или|при|не|его|от|для|после)\b"), Cyr = R("[а-яіїєґ]");
+    static readonly Regex RuLetters = R("[ыэъё]"), UkLetters = R("[іїєґ]"), RuWords = R(@"\b(и|что|как|из|или|его|от|после|если|только|года|году|будет|был|сегодня|война|войны|войне|войну|заявил|сообщил|украин\p{L}*|росси\p{L}*|путин\p{L}*)\b|\p{L}(ция|ции|ние|ния|ский|ского|ской|ские|ских|скую)\b"), Cyr = R("[а-яіїєґ]");
 
     /// <summary>Мова новини: uk, ru, pl або en. Потрібна перекладачу.</summary>
     public static string Lang(Item i) => i.Lang ??= FindLang(i);
@@ -190,7 +190,8 @@ static class Sources
         if (cyr * 2 > all)
         {
             int ru = RuLetters.Count(s), uk = UkLetters.Count(s);
-            return ru > uk || ru == uk && RuWords.IsMatch(i.T) ? "ru" : "uk";
+            // «Челябинск официально стал культурной столицей»: жодної літери, яка є лише в російській
+            return ru > uk || ru == uk && (RuWords.IsMatch(i.T) || uk == 0 && i.S == "@Ateobreaking") ? "ru" : "uk";
         }
         if (all == 0) return "uk"; // самі емодзі чи цифри
         return Polish.Contains(i.S) || i.S != "Notes from Poland" && All.Any(f => f.Name == i.S && f.Home == "PL") ? "pl" : "en";

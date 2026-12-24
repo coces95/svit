@@ -571,22 +571,26 @@ input,select{font-size:16px!important}
 @media(prefers-reduced-motion:reduce){#read,#read iframe{transition:none}}
 
 /* кругла кнопка: у згорнутій картці відкриває статтю, у розгорнутій (біля закладки) згортає */
-.info{position:absolute;right:10px;bottom:5px;z-index:2;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#484848;color:#fff}
-.info::after{content:"";position:absolute;inset:-5px}
+.info{position:absolute;right:10px;bottom:7px;z-index:2;width:72px;height:36px;display:grid;place-items:center;border-radius:18px;background:#484848;color:#fff}
+.info::after{content:"";position:absolute;inset:-6px -10px -7px}.info svg{width:19px;height:19px}
+.story:has(.thumb):not(.lead) .info[data-u]{width:96px}
 .hot .info{background:rgba(255,255,255,.16)}
-.info[aria-expanded=true]{top:7px;bottom:auto;right:48px}
-.story.pic .info[aria-expanded=true],.story.lead .info[aria-expanded=true]{top:20px;right:64px;width:36px;height:36px;background:rgba(0,0,0,.6)}
-.story.lead .info[aria-expanded=true]{top:12px;right:56px}
-.story:has(.thumb):not(.pic):not(.lead) .info[aria-expanded=true]{top:14px;right:52px;background:rgba(0,0,0,.55)}
-.story:not(.lead):not(.pic):not(:has(.thumb)):has(.more):not(#x) .by{padding-right:76px}
-.story:not(:has([aria-expanded=true])):not(#x):not(.lead) .open-btn{min-height:84px}
-.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .open-btn{min-height:114px}
-.story:not(:has([aria-expanded=true])):not(#x) .open-btn>.bars{right:52px}
-.story:not(:has([aria-expanded=true])):not(#x) .flame{right:50px;bottom:15px}.story:not(:has([aria-expanded=true])):not(#x) .deg{right:72px;bottom:17px}
-.story:not(:has([aria-expanded=true])):not(#x):not(.lead) strong::after{content:"";display:inline-block;width:34px;height:1px}
-.story:not(:has([aria-expanded=true])):not(#x).hot:not(.lead) strong::after{width:80px}
-.story:not(:has([aria-expanded=true])):not(#x).lead .lede,.story:not(:has([aria-expanded=true])):not(#x).lead:not(:has(.lede)) strong{padding-right:36px}
-.story:not(:has([aria-expanded=true])):not(#x).hot.lead .lede,.story:not(:has([aria-expanded=true])):not(#x).hot.lead:not(:has(.lede)) strong{padding-right:86px}
+.info[aria-expanded=true]{top:12px;bottom:auto;right:60px;width:44px;height:44px;border-radius:50%}.info[aria-expanded=true] svg{width:22px;height:22px}.info[aria-expanded=true]::after{inset:-6px -3px}
+.story:has(.more):not(#x) .mark.mark{width:44px;height:44px}.story:has(.more) .mark svg{width:20px}
+.story:not(.pic):not(.lead):not(:has(.thumb)):has(.more) .mark{top:12px;right:10px}
+.story.pic .info[aria-expanded=true],.story.lead .info[aria-expanded=true]{top:20px;right:72px;background:rgba(0,0,0,.6)}
+.story.lead .info[aria-expanded=true]{top:12px;right:64px}
+.story:has(.thumb):not(.pic):not(.lead) .info[aria-expanded=true]{top:14px;right:64px;background:rgba(0,0,0,.55)}
+.story:not(.lead):not(.pic):not(:has(.thumb)):has(.more):not(#x) .by{height:44px;padding-right:100px}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead) .open-btn{min-height:88px;padding-bottom:28px}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) .open-btn{min-height:124px}
+.story:not(:has([aria-expanded=true])):not(#x) .open-btn>.bars{right:94px}.story:not(:has([aria-expanded=true])):not(#x):has(.thumb):not(.lead) .open-btn>.bars{right:118px}
+.story:not(:has([aria-expanded=true])):not(#x) .flame{right:92px;bottom:15px}.story:not(:has([aria-expanded=true])):not(#x) .deg{right:114px;bottom:17px}
+.story:not(:has([aria-expanded=true])):not(#x):has(.thumb):not(.lead) .flame{right:116px}.story:not(:has([aria-expanded=true])):not(#x):has(.thumb):not(.lead) .deg{right:138px}
+.story:not(:has([aria-expanded=true])):not(#x):not(.lead) strong::after{content:"";display:inline-block;width:76px;height:1px}.story:not(:has([aria-expanded=true])):not(#x):not(.lead):has(.thumb) strong::after{width:100px}
+.story:not(:has([aria-expanded=true])):not(#x).hot:not(.lead) strong::after{width:122px}.story:not(:has([aria-expanded=true])):not(#x).hot:not(.lead):has(.thumb) strong::after{width:146px}
+.story:not(:has([aria-expanded=true])):not(#x).lead .lede,.story:not(:has([aria-expanded=true])):not(#x).lead:not(:has(.lede)) strong{padding-right:78px}
+.story:not(:has([aria-expanded=true])):not(#x).hot.lead .lede,.story:not(:has([aria-expanded=true])):not(#x).hot.lead:not(:has(.lede)) strong{padding-right:128px}
 
 /* розгорнута новина: головне, кнопка статті, а видання дрібно */
 .readbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin:2px 0 14px;border-radius:22px;background:#fff;color:#000;font-size:15px;font-weight:600}
@@ -597,6 +601,8 @@ input,select{font-size:16px!important}
 .more .chron{padding-left:16px}.more .chron::before{left:3px;top:12px;bottom:16px;width:1.5px}
 .more .chron .srcline::before{left:-16px;top:12px;width:7px;height:7px;box-shadow:0 0 0 2px #2c2c2c}
 .more .hint{font-size:11px}
+/* смужки не торкаються заголовка */
+.story:not(.lead):not(#x):has(.more) .open-btn>.bars{margin-top:9px}
 /* розгорнута головна новина: заголовок видно повністю, смужки під ним */
 .story.lead:has(.more):not(#x) .open-btn{flex-wrap:nowrap}
 .story.lead:has(.more):not(#x) .txt{flex:none;overflow:visible;padding-bottom:12px}

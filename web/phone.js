@@ -75,7 +75,7 @@ const DO={
  async ready(){try{raw=await (await caches.match('state.json'))?.text()??null}catch{}if(raw)push();say({t:'shown'});load()},
  refresh(){load(true)},
  open(m){if(!/^https?:/.test(m.u))return;const h=new URL(m.u).hostname;m.u.startsWith('https:')&&INSIDE.some(x=>h===x||h.endsWith('.'+x))?read(m.u):out(m.u)},
- ask(m){navigator.clipboard?.writeText(m.text).catch(()=>say({t:'copyfail'}));window.open(m.to==='gemini'?'https://gemini.google.com/app':'https://claude.ai/new','_blank','noopener')},
+ ask(m){navigator.clipboard?.writeText(m.text).then(()=>{localStorage.asked=1}).catch(()=>say({t:'copyfail'}));window.open(m.to==='gemini'?'https://gemini.google.com/app':'https://claude.ai/new','_blank','noopener')},
  save(m){let l=get('saved',[]);if(m.on){const c=clusters().find(c=>last(c)===m.u);if(c&&!l.some(x=>last(x)===m.u))l=[c,...l].slice(0,200)}else l=l.filter(c=>last(c)!==m.u);set('saved',l)},
  taste(m){const l=get('tastes',[]).filter(t=>t.u!==m.u);if(m.v){const c=clusters().find(c=>c.items.some(i=>i.u===m.u));if(c)l.unshift({u:m.u,t:c.items[0].uk||c.items[0].t,good:m.v>0,r:[...roots(c)]})}set('tastes',l.slice(0,300));setTimeout(push,400)},
  cfg(m){const old=get('cfg',{}).city;set('cfg',m.cfg);push();if(old?.lat!==m.cfg.city?.lat)sky()},

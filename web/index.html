@@ -470,7 +470,7 @@ div.check small{flex-basis:100%;font-size:13px;color:var(--soft)}
 .rel small{display:block;font-size:13px;color:var(--grey)}
 .rel select{background:var(--card);color-scheme:dark;border:0;border-radius:18px;padding:7px 12px;font-size:14px}
 .keys{display:grid;gap:4px;font-size:14px;margin-bottom:8px}
-.times{display:flex;gap:16px;margin-top:10px}
+.times{display:flex;gap:16px;margin-top:10px}#digt{flex-wrap:wrap;gap:8px}#digt input{margin:0}
 .times input,.pick{background:var(--card);color-scheme:dark;border:0;border-radius:18px;padding:7px 12px;margin-left:6px}
 .city-list button{display:block;width:100%;padding:9px 18px;border-radius:18px}
 .city-list button:hover{background:var(--card)}
@@ -545,7 +545,7 @@ input,select{font-size:16px!important}
 .story:not(:has([aria-expanded=true])):not(#x):not(.lead) strong{font-size:11.2px;line-height:1.32}
 .story:not(:has([aria-expanded=true])):not(#x).lead strong{font-size:14px;line-height:1.28}
 .story:not(:has([aria-expanded=true])):not(#x) :is(.lede,.status,.hotl,.by small,.by .who){font-size:11px}
-.story:not(:has([aria-expanded=true])):not(#x) .by{height:20px;gap:6px;margin-bottom:3px}
+.story:not(:has([aria-expanded=true])):not(#x) .by{height:26px;gap:6px;margin-bottom:3px}
 .story:not(:has([aria-expanded=true])):not(#x) .by>:first-child{transform:scale(.84);transform-origin:0 50%;margin-right:-4px}
 .story:not(:has([aria-expanded=true])):not(#x):not(.lead) .open-btn{padding:10px 14px 20px}
 .story:not(:has([aria-expanded=true])):not(#x):not(.lead) .thumb{width:96px;height:66px;border-radius:12px}
@@ -601,6 +601,11 @@ input,select{font-size:16px!important}
 .more .chron{padding-left:16px}.more .chron::before{left:3px;top:12px;bottom:16px;width:1.5px}
 .more .chron .srcline::before{left:-16px;top:12px;width:7px;height:7px;box-shadow:0 0 0 2px #2c2c2c}
 .more .hint{font-size:11px}
+/* скільки видань пише: рядок над заголовком розгортає новину */
+.cnt{flex:none;display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 9px;border-radius:12px;background:rgba(255,255,255,.1);color:#dcdce0;font-size:12px;white-space:nowrap}.cnt svg{width:12px;height:12px}
+.story:not(:has([aria-expanded=true])):not(#x) .cnt{font-size:11px}
+.foldb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin-top:12px;border-radius:22px;background:rgba(255,255,255,.12);font-size:15px;font-weight:600}
+.digs button{white-space:nowrap}
 /* смужки не торкаються заголовка */
 .story:not(.lead):not(#x):has(.more) .open-btn>.bars{margin-top:9px}
 /* розгорнута головна новина: заголовок видно повністю, смужки під ним */
@@ -772,7 +777,7 @@ body:has(#q:not(:placeholder-shown)) :is(#week,#fx,#my){display:none!important}
     <div id="setrel"></div>
     <h3>Дайджест: 10 головних новин</h3>
     <div class="checks"><label><input type="checkbox" id="dign">Робити дайджест</label><label><input type="checkbox" id="note">Сповіщення Windows</label></div>
-    <div class="times" id="digt"><label>Перший <input type="time" id="dig1"></label><label>Другий <input type="time" id="dig2"></label></div>
+    <div class="times" id="digt"><input type="time" id="dig1" aria-label="Перший дайджест"><input type="time" id="dig2" aria-label="Другий дайджест"><input type="time" id="dig3" aria-label="Третій дайджест"><input type="time" id="dig4" aria-label="Четвертий дайджест"></div>
     <p>Програма має бути запущена. Якщо комп'ютер спав, дайджест з'явиться, щойно він прокинеться.</p>
     <h3>Термінове й тихі години</h3>
     <div class="checks"><label><input type="checkbox" id="burst">Сповіщати про термінове</label><label><input type="checkbox" id="quiet">Тихі години</label></div>

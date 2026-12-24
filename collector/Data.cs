@@ -47,7 +47,7 @@ class Cfg
     public Dictionary<string, int> Press { get; set; } = [];
     public bool Auto { get; set; }
     /// <summary>О котрій робити дайджест; порожній список вимикає його</summary>
-    public List<string> Dig { get; set; } = ["10:00", "23:00"];
+    public List<string> Dig { get; set; } = ["10:00", "16:00", "19:00", "23:00"];
     /// <summary>Чи показувати сповіщення про дайджест</summary>
     public bool Note { get; set; } = true;
     /// <summary>Перекладати новини українською</summary>
@@ -175,6 +175,8 @@ partial class Store
         if (Cfg.Ver < 4) { Cfg.Top = [.. Cfg.Top.Union([Sources.Play])]; Cfg.Ver = 4; }
         // «Реальна Війна»: дописи без упізнаної теми теж потрібні
         if (Cfg.Ver < 5) { Cfg.All = [.. Cfg.All.Union(Cfg.Ch.Where(c => c.Equals(Sources.Home, StringComparison.OrdinalIgnoreCase)))]; Cfg.Top = [.. Cfg.Top.Union([Sources.World])]; Cfg.Ver = 5; }
+        // чотири дайджести на день; свої години й вимкнений дайджест не чіпаємо
+        if (Cfg.Ver < 6) { if (Cfg.Dig is ["10:00", "23:00"]) Cfg.Dig = ["10:00", "16:00", "19:00", "23:00"]; Cfg.Ver = 6; }
         News = Load<List<Item>>("news.json") ?? [];
         Tastes = Load<List<Taste>>("taste.json") ?? [];
         Digests = Load<List<Digest>>("digest.json") ?? [];

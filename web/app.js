@@ -40,7 +40,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const move=(el,frames,ms=200)=>calm.matches||!el||el.hidden?null:el.animate(frames,{duration:ms,easing:'cubic-bezier(.2,.8,.2,1)'});
 // фото летить зі старого місця на нове; обрізаємо, а не сплющуємо
 const fly=(el,a)=>{const b=el.getBoundingClientRect();if(!a?.width||!b.width)return;const s=Math.max(a.width/b.width,a.height/b.height),x=(b.width-a.width/s)/2,y=(b.height-a.height/s)/2;
- move(el,[{transform:`translate(${a.x+a.width/2-b.x-b.width/2}px,${a.y+a.height/2-b.y-b.height/2}px) scale(${s})`,clipPath:`inset(${y}px ${x}px round ${14/s}px)`},{transform:'none',clipPath:'inset(0px 0px round 14px)'}],300)};
+ (DIRECT?flow:move)(el,[{transform:`translate(${a.x+a.width/2-b.x-b.width/2}px,${a.y+a.height/2-b.y-b.height/2}px) scale(${s})`,clipPath:`inset(${y}px ${x}px round ${14/s}px)`},{transform:'none',clipPath:'inset(0px 0px round 14px)'}],DIRECT?340:300)};
 const enter=el=>move(el,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],190);
 // усе, що нижче за блок курсу, плавно переїжджає на нове місце
 function glide(change){
@@ -49,22 +49,63 @@ function glide(change){
 }
 // клік по новині: картка розгортається, а натиснутий заголовок лишається на місці
 let folding=false;
+// телефон: картка одним рухом змінює висоту, фото й заголовок переїжджають, решта стрічки їде разом із нею
+const flow=(el,frames,ms=340)=>calm.matches||!el?null:el.animate(frames,{duration:ms,easing:'cubic-bezier(.32,.72,0,1)'});
+// висота від from до справжньої; поки рухається, браузер сам стрічку не підкручує
+function grow(n,from){
+ const f=$('feed'),h=n.getBoundingClientRect().height,clean=()=>{if(n._g===x){n.style.overflow='';f.style.overflowAnchor=''}};
+ if(Math.abs(from-h)<2)return;
+ n.style.overflow='clip';f.style.overflowAnchor='none';
+ const x=n._g=flow(n,[{height:Math.max(0,from)+'px'},{height:h+'px'}]);if(x)x.finished.then(clean,clean);else clean();
+}
+function morph(k){
+ const at=k=>[...$('list').querySelectorAll('[data-k]')].find(x=>x.dataset.k===k)?.closest('.story'),box=e=>e.closest('li')??e,R=e=>e?.getBoundingClientRect(),f=$('feed');
+ const draw=k=>{const e=at(k),c=(tab===DG?S.digests[dig].news:tab===SV?kept:S.news).find(c=>key(c)===k);if(!e||!c)return;const im=e.querySelector('.thumb');e.outerHTML=card(c);const n=at(k);n._h=n.outerHTML;if(im)n.querySelector('.thumb')?.replaceWith(im)};
+ const a=at(k);if(!a)return;
+ const im0=a.querySelector('.thumb'),h0=a.querySelector('strong'),r0=R(a),ph=R(im0),hr0=R(h0),by0=R(a.querySelector('.by')),fs0=parseFloat(getComputedStyle(h0).fontSize);
+ const line=(R(document.getElementById('stick'))?.bottom??0)+8,want=Math.max(r0.top,line);
+ if(im0?.complete&&im0.naturalWidth<360)tiny.add(im0.getAttribute('src'));
+ const was=opened;opened=was===k?null:k;full=null;og=false;reading(opened);
+ const w0=was&&was!==k?at(was):null,wr=R(w0);
+ f.style.overflowAnchor='none';if(w0)draw(was);draw(k);
+ const n=at(k);f.scrollTop+=R(n).top-want;const r1=R(n);
+ n.querySelector('[data-k]').focus({preventScroll:true});
+ // новина, відкрита перед тим, згортається сама: нижче просто меншає, вище разом із сусідами під'їжджає
+ if(w0&&wr.bottom>0&&wr.top<innerHeight){const w=at(was),y=R(w);if(wr.top>r0.top)grow(w,wr.height);else for(let e=box(w);e;e=e.previousElementSibling){if(R(e).bottom<-innerHeight)break;flow(e,[{transform:`translateY(${wr.top-y.top}px)`},{transform:'none'}])}}
+ const d=want-r1.top;
+ if(Math.abs(d)>1){grow(n,r0.height);for(let e=box(n);e;e=e.nextElementSibling){if(R(e).top>innerHeight*1.5)break;flow(e,[{transform:`translateY(${d}px)`},{transform:'none'}])}}
+ else grow(n,r0.bottom-r1.top);
+ f.style.overflowAnchor=n._g?.playState==='running'?'none':'';
+ if(calm.matches)return;
+ const im=n.querySelector('.thumb'),h=n.querySelector('strong'),b=R(h),by=n.querySelector('.by'),b1=R(by),vis=r0.top>=line-40;
+ // верх картки був поза екраном: переїжджати нема звідки, м'яко з'являється
+ if(!vis){flow(n.querySelector('.open-btn'),[{opacity:0},{opacity:1}],260)}
+ else{
+  if(im&&ph)fly(im,ph);
+  // текст біля фото, що росте, і текст, що меншає, не їдуть, а проявляються на своєму місці
+  if(!opened||n.matches('.pic'))flow(n.querySelector('.txt'),[{opacity:0},{opacity:0,offset:.12},{opacity:1}],300);
+  else{if(h&&hr0)flow(h,[{transform:`translate(${hr0.x-b.x}px,${hr0.y-b.y}px) scale(${fs0/parseFloat(getComputedStyle(h).fontSize)})`,transformOrigin:'0 0'},{transform:'none',transformOrigin:'0 0'}]);
+  if(by&&by0)flow(by,[{transform:`translate(${by0.x-b1.x}px,${by0.y-b1.y}px)`},{transform:'none'}])}
+ }
+ flow(n.querySelector('.info'),opened?[{opacity:0},{opacity:1}]:[{opacity:0},{opacity:0,offset:.35},{opacity:1}]);
+ flow(n.querySelector('.more'),[{opacity:0},{opacity:1}],420);
+}
 async function toggle(k){
+ if(DIRECT)return morph(k);
  const at=k=>[...$('list').querySelectorAll('[data-k]')].find(x=>x.dataset.k===k)?.closest('.story'),art=()=>at(k);
  // міняємо лише потрібні картки: якщо малювати всю стрічку, фото завантажуються наново і рух смикається
  const redraw=k=>{const e=at(k),c=(tab===DG?S.digests[dig].news:tab===SV?kept:S.news).find(c=>key(c)===k);if(!e||!c)return;const im=e.querySelector('.thumb');e.outerHTML=card(c);const n=at(k);n._h=n.outerHTML;if(im)at(k).querySelector('.thumb')?.replaceWith(im)};
  if(folding)return;
  const old=opened===k?art()?.querySelector('.more'):null;
- const line=(DIRECT&&document.getElementById('stick')?.getBoundingClientRect().bottom||0)+8,up=DIRECT&&old&&art().getBoundingClientRect().top<line;
- if(old&&!up&&!calm.matches){folding=true;old.style.overflow='hidden';await move(old,[{height:old.offsetHeight+'px',opacity:1},{height:'0px',paddingTop:'0px',opacity:0}],150)?.finished.catch(()=>{});folding=false}
- const top=up?line:art()?.getBoundingClientRect().top,im0=art()?.querySelector('.thumb'),ph=im0?.getBoundingClientRect(),tx=art()?.querySelector('.txt')?.getBoundingClientRect();
+ if(old&&!calm.matches){folding=true;old.style.overflow='hidden';await move(old,[{height:old.offsetHeight+'px',opacity:1},{height:'0px',paddingTop:'0px',opacity:0}],150)?.finished.catch(()=>{});folding=false}
+ const top=art()?.getBoundingClientRect().top,im0=art()?.querySelector('.thumb'),ph=im0?.getBoundingClientRect(),tx=art()?.querySelector('.txt')?.getBoundingClientRect();
  if(im0?.complete&&im0.naturalWidth<360)tiny.add(im0.getAttribute('src'));const wasPic=art()?.matches('.pic');
  const was=opened;opened=was===k?null:k;full=null;og=false;reading(opened);if(was&&was!==k)redraw(was);redraw(k);
  const now=art();if(!now)return;
  if(top!==undefined){$('feed').scrollTop+=now.getBoundingClientRect().top-top;
   // стрічка вже на самому верху й прокрутити нікуди: картка й усе під нею плавно під'їжджають
   const d=top-now.getBoundingClientRect().top;if(Math.abs(d)>1)for(let e=now.closest('li')??now;e;e=e.nextElementSibling){if(e.getBoundingClientRect().top>innerHeight)break;move(e,[{transform:`translateY(${d}px)`},{transform:'none'}],210)}}
- now.querySelector('[data-k]').focus({preventScroll:true});if(up)return void enter(now);
+ now.querySelector('[data-k]').focus({preventScroll:true});
  if(wasPic||now.matches('.pic')){const im=now.querySelector('.thumb');if(im)fly(im,ph);const x=now.querySelector('.txt'),n=x.getBoundingClientRect();move(x,[{transform:`translate(${tx.x-n.x}px,${tx.y-n.y}px)`},{transform:'none'}],260)}
  const m=now.querySelector('.more');
  if(m){const h=m.offsetHeight;m.style.overflow='hidden';const x=move(m,[{height:'0px',opacity:0},{height:h+'px',opacity:1}],210);if(x)x.onfinish=()=>m.style.overflow='';else m.style.overflow=''}
@@ -566,7 +607,7 @@ $('list').onclick=e=>{
  const mk=e.target.closest('[data-mark]');if(mk)return mark(mk);
  const g=e.target.closest('[data-dig]');if(g){dig=+g.dataset.dig;opened=null;drawNews();enter($('list').querySelector('.digest'));return $('list').querySelector('[data-dig][aria-pressed=true]').focus()}
  if(e.target.id==='more'){shown+=40;return drawNews()}
- const al=e.target.closest('[data-all]');if(al){const k=al.dataset.all,get=()=>[...$('list').querySelectorAll('[data-all]')].find(x=>x.dataset.all===k),y=al.getBoundingClientRect().top;full=full===k?null:k;drawNews();const b=get();if(!b)return;
+ const al=e.target.closest('[data-all]');if(al){const k=al.dataset.all,get=()=>[...$('list').querySelectorAll('[data-all]')].find(x=>x.dataset.all===k),y=al.getBoundingClientRect().top,ch=al.closest('.story').getBoundingClientRect().height;full=full===k?null:k;drawNews();const b=get();if(!b)return;if(DIRECT&&full)grow(b.closest('.story'),ch);
    if(full){const l=[...b.parentElement.querySelectorAll('.srcline')].slice(3);l.forEach(x=>enter(x));l[0].focus({preventScroll:true})}else{$('feed').scrollTop+=b.getBoundingClientRect().top-y;b.focus({preventScroll:true})}return}
   const inf=e.target.closest('[data-info]');if(inf)return toggle(inf.dataset.info);
  const b=e.target.closest('[data-k]');if(b){const h=b.querySelector('strong'),u=DIRECT&&h?.dataset.tu,keys=!e.clientX&&!e.clientY,row=!e.target.closest('.thumb')&&e.clientY<h?.getBoundingClientRect().top&&e.clientY>b.querySelector('.by').getBoundingClientRect().top-13;if(!u||(keys?b.getAttribute('aria-expanded')!=='true':row))return toggle(b.dataset.k);opensAdd(byKey(b.dataset.k),2);openUrl(u,og)}

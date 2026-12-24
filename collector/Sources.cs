@@ -84,13 +84,13 @@ static class Sources
         new("Demagog про політиків", "https://demagog.org.pl/wypowiedzi/feed/", "", 3, High, Check: true),
     ];
 
-    public static readonly string[] Topics = ["Україна", "Польща", Life, "Війна", "Росія", "США", "ЄС", "Валюта", Tech, Play];
+    public static readonly string[] Topics = ["Україна", "Польща", Life, "Війна", "Росія", "США", "ЄС", World, "Валюта", Tech, Play];
 
     /// <summary>Краї, для яких є місцеві новини</summary>
     public static readonly Dictionary<string, string> Regions = new() { ["kat"] = "Катовіце й Сілезія", ["waw"] = "Варшава", ["krk"] = "Краків", ["wro"] = "Вроцлав", ["poz"] = "Познань", ["tri"] = "Гданськ і Тримісто", ["lod"] = "Лодзь", ["lviv"] = "Львівщина, Шептицький" };
     /// <summary>Zaxid пише про весь захід, тож для Львівщини беремо лише те, де вона названа</summary>
     public static readonly Regex Lviv = R(@"львів|львов|шептицьк\w* (район|громад|міськ|лікарн)|(у|в|з|біля|до) шептицьк|\bшептицький\b|червоноград|дрогобич|\bстри(й|ю|я|єм)\b|трускав|борислав|самбор|золочів|жовкв|сокаль|моршин|яворів");
-    public const string Tech = "Технології", Life = "Побут", Play = "Ігри й кіно";
+    public const string Tech = "Технології", Life = "Побут", World = "Світ", Play = "Ігри й кіно";
 
     /// <summary>Висновок фактчекерів, лише якщо він прямо названий у заголовку. Інакше "check": перевірка без оцінки.</summary>
     public static string Verdict(string title) =>
@@ -105,36 +105,43 @@ static class Sources
         Us = R(@"американск|госдеп|\bсша\b|американськ|вашингтон|пентагон|держдеп|\busa\b|amerykańsk|waszyngton|pentagon|washington|\bu\.?s\.?\b|american|state department"),
         Trump = R(@"трамп|\bбел(ый|ого|ому|ом) дом|біл(ий|ого|ому) д(ім|ом)|\btrump|biał(y|ego|ym) dom|white house"),
         Eu = R(@"\bес\b|евросоюз|европарламент|еврокомисс|\bєс\b|євросоюз|європарламент|єврокоміс|\bкаллас|фон дер ляєн|брюссел|uni[aięą]+ europ|\bue\b|komisj\w+ europ|europarlament|bruksel|european (union|commission|parliament)|\beu\b|brussels|\bkallas|von der leyen"),
-        War = R(@"\bвойн|обстрел|\bбпла\b|перемири|\bвоенн|оружи|\bпво\b|истребител|війн|атак|обстріл|ракет|дрон|шахед|фронт|окупан|окупов|перемир|\bнато\b|мобіліз|військ|\bппо\b|зброї|зброя|\bwojn|\batak|rakiet|\bdron|\bfront|\bnato\b|wojsk|zbroj|rozejm|\bwar\b|missile|drone|\battack|\bstrikes?\b|frontline|troops|ceasefire|military|weapons|invasion"),
+        War = R(@"\bвойн|обстрел|\bбпла\b|перемири|\bвоенн|оружи|\bпво\b|истребител|війн|атак|обстріл|штурм|ракет|дрон|шахед|фронт|окупан|окупов|перемир|\bнато\b|мобіліз|військ|\bппо\b|зброї|зброя|\bwojn|\batak|rakiet|\bdron|\bfront|\bnato\b|wojsk|zbroj|rozejm|\bwar\b|missile|drone|\battack|\bstrikes?\b|frontline|troops|ceasefire|military|weapons|invasion"),
         Fx = R(@"курс(а|у|ом|ы)? (валют|доллар|евро|гривн|злот|рубл)|\bинфляц|(ключев|учетн)\w+ ставк|курс(у|ом|и)? (валют|долар|євро|гривн|злот)|валютн|міжбанк|\bнбу\b|інфляц|обліков\w+ ставк|\bфрс\b|kurs(y|u|em)? (walut|dolar|euro|złot|frank)|walut|\bnbp\b|inflacj|stop[yaę]? procentow|\brpp\b|federal reserve|\bfomc\b|interest rate|inflation|exchange rate|currenc"),
         Techy = R(@"\bші\b|\bшi\b|\bии\b|\bai\b|штучн\w+ інтелект|искусствен\w+ интеллект|sztuczn\w+ inteligen|artificial intelligence|openai|chatgpt|anthropic|\bgemini\b|deepseek|\bnvidia\b|\bgoogle\b|\bapple\b|\bmicrosoft\b|\biphone\b|\bandroid\b|нейромереж|нейросет|смартфон|smartfon|кібератак|кибератак|cyberatak|cyberattack|хакер|хакерськ|\bhaker|\bhacker|spacex|starship|starlink|стартап|startup|мікрочип|напівпровідник|półprzewodnik|semiconductor|суперкомп|квантов\w+ комп|криптовалют|kryptowalut|\bbitcoin|майнинг"),
         // документи, робота, податки й кордон для українців у Польщі
         Living = R(@"карт\w+ побит|карт\w+ побуту|\bpesel\b|\bcukr\b|cudzoziem|іноземц\w+ (у|в) польщ|українц\w+ (у|в) польщ|ukraiń?[nc]\w+ w polsce|obywatel\w+ ukrain|status\w* ukr\b|статус\w* ukr\b|тимчасов\w+ захист|ochron\w+ czasow|дозв\w+ на (роботу|проживання)|zezwoleni\w+ na (prac|pobyt)|kart\w+ pobytu|кордон\w* (з|із) польщ|польськ\w+ кордон|granic\w+ z ukrain|przejści\w+ graniczn|ukrainians in poland|ukrainian refugees"),
         LivingPl = R(@"управлінн\w+ у справах іноземц|магазин|закуп|торгов\w+ неділ|штраф|укрзалізниц|\bпотяг|автобус|оповіщен|готівк|документ|паспорт|\bвіз[аиу]\b|страхув|оренд|зарплат|працівник|працедав|вакансі|евакуатор|депорт|податк|пенсі|\bлікар|\bzus\b|\b800 ?(\+|plus)|podat(ek|k)\w* dochod|ulg\w+ podatk|urz[ąę]d\w* skarbow|\bpit-?\d*\b|płac\w+ minimaln|minimaln\w+ (płac|wynagrodz)|umow\w+ (o pracę|zleceni)|\bnfz\b"),
         Abroad = R(@"/swiat|zagranic|/world"),
-        Noise = R(@"sport|pilka|piłka nożna|eurosport|/kultura|rozrywk|gwiazd|horoskop|гороскоп|футбол|хокей|рецепт|lotto|/moto|skoki narciarskie");
+        // решта країн: такі новини йдуть на вкладку «Світ», а не до країни видання
+        Rest = R(@"\bкита[йєїюя]|китайськ|китайск|тайван|япон|\bкоре[яїюйи]|корейськ|корейск|\bкндр\b|\bінді[яїю]\b|індійськ|\bинди[яию]\b|пакистан|афган|\bіран|\bиран|\bірак|\bирак|ізраїл|израил|палестин|\bгаз[іиау]\b.{0,20}(сектор|хамас)|сектор\w* газ|хамас|хезбол|ліван|\bливан|\bсирі[яїю]|\bсири[яию]\b|єгипет|єгипт|египет|египт|туреччин|турец|турци|саудів|саудов|емірат|эмират|\bоае\b|катар|ємен|йемен|\bкуб(а|и|і|у|ою|ы|е|ой)\b|гуантанамо|венесуел|венесуэл|бразил|аргентин|мексик|колумб|\bчилі\b|\bперу\b|канад|австрал|африк|судан|нігері|нигери|\bлівії\b|марокк|алжир|ефіоп|британ|лондон|франц|париж|макрон|німеч|німец|герман|берлін|берлин|італ|итали|іспан|испан|португал|греці|греци|румун|болгар|серб|хорват|угорщ|угорськ|венгр|орбан|словач|словак|словац|чехі|чехи[ия]|чеськ|чешск|австрі|австри|швейцар|швец|швед|норве|фінлянд|финлянд|данськ|\bданія|\bдани[яию]\b|гренланд|естоні|эстони|латві|латви|литв[аиоуі]|литов|ісланд|ірланд|молдов|грузі[яїю]|грузи[яию]|вірмен|армени|азербайдж|казахстан|узбек|киргиз|кыргыз|\bоон\b|\bchin(y|ach|a|ese)\b|chińsk|tajwan|taiwan|japan|japo[nń]|korea|\bindi[ea]\b|pakistan|afgan|afghan|\biran|\birak|\biraq|izrael|israel|gaza|hamas|hezbollah|hezbollah|liban|leban|syri|egip|egypt|turcj|turec|turkey|turkish|saudi|\bkub(a|y|ie|ę|ą)\b|\bcuba|wenezuel|venezuel|brazyl|brazil|argent|meksyk|mexic|kanad|canad|austral|afryk|africa|brytyj|britain|british|london|\bfranc|paris|macron|niem(cy|ie|c)|german|berlin|włosk|włosze|italy|italian|hiszpa|spain|spanish|portugal|grecj|greece|rumuń|roman|bułgar|bulgar|\bserb|węg(ier|ry|rz)|hungar|orban|słowac|slovak|czech|austri|szwajcar|swiss|switzer|szwec|szwedz|swed|norweg|norway|finland|finlandi|duńsk|denmark|danish|grenland|greenland|estoni|łotw|łotew|latvia|\blitw|\blitew|lithuan|mołdaw|moldov|gruzj|georgian|armeni|azerb|kazach|kazakh|\bonz\b|united nations");
+    static readonly Regex Noise = R(@"sport|pilka|piłka nożna|eurosport|/kultura|rozrywk|gwiazd|horoskop|гороскоп|футбол|хокей|рецепт|lotto|/moto|skoki narciarskie");
+
+    /// <summary>Спорт, гороскопи, рецепти: таке не показуємо ніде</summary>
+    public static bool Dull(string title, string url) => Noise.IsMatch(url) || Noise.IsMatch(title);
 
     /// <summary>Теми новини. Порожній список означає, що новина користувача не стосується.</summary>
     public static List<string> Classify(string title, string text, string url, string home)
     {
         var s = title + " " + text;
         var res = new List<string>();
-        if (Noise.IsMatch(url) || Noise.IsMatch(title)) return res;
-        bool ua = Ua.IsMatch(s), pl = Pl.IsMatch(s), ru = Ru.IsMatch(s), us = Us.IsMatch(s), tr = Trump.IsMatch(s), eu = Eu.IsMatch(s), war = War.IsMatch(s), fx = Fx.IsMatch(s);
+        if (Dull(title, url)) return res;
+        bool ua = Ua.IsMatch(s), pl = Pl.IsMatch(s), ru = Ru.IsMatch(s), us = Us.IsMatch(s), tr = Trump.IsMatch(s), eu = Eu.IsMatch(s), war = War.IsMatch(s), fx = Fx.IsMatch(s), rest = Rest.IsMatch(s);
         // видання пише про свою країну, якщо в тексті немає закордону
-        var foreign = Abroad.IsMatch(url) || ru || us || tr || eu;
-        if (home == "UA" && !foreign && !pl && war) ua = true;
+        var foreign = Abroad.IsMatch(url) || ru || us || tr || eu || rest;
+        if (home == "UA" && !foreign && !pl) ua = true;
         if (home == "PL" && !foreign && !ua) pl = true;
         var ours = ua || pl || ru || eu;
         if (ua) res.Add("Україна");
         if (pl) res.Add("Польща");
         if (war && ours) res.Add("Війна");
-        if (ru && (war || ua || pl || eu)) res.Add("Росія");
-        if (tr || us && (ours || fx)) res.Add("США");
+        if (ru) res.Add("Росія");
+        if (tr || us) res.Add("США");
         if (eu) res.Add("ЄС");
         if (fx) res.Add("Валюта");
         if (Living.IsMatch(s) && (pl || home == "PL" || home == "UA") || pl && home == "PL" && LivingPl.IsMatch(s)) res.Add(Life);
         if (Techy.IsMatch(s)) res.Add(Tech);
+        // нічого не викидаємо: що не підійшло жодній країні, те про світ
+        if (rest || res.Count == 0) res.Add(World);
         return res;
     }
 
@@ -147,11 +154,16 @@ static class Sources
         DefSure = R(@"tarcz\w+ wsch[oó]d|східн\w+ щит|щит\w* .?схід|east shield|(wschodni\w* flan\w+|flan\w+ wschodni\w*)( nato)?|східн\w+ фланг|eastern flank|(szef|minister\w*) (mon\b|obrony narodow)|\bmon (podpisa|kupi|zamówi|zamawia|planuje)|міністр\w* оборони польщ|(баз\w* (сша|нато)|baz\w* (usa|nato|amerykań\w+)).{0,60}(польщ|країні|polsc)|granic\w+ (z|polsko-?)\s?(białorus|rosj)|(кордон\w*) (з|із) білорус|wojsk\w* polski|\bwot\b|sił\w* zbrojn\w+ rp|військ\w+ польщ|польськ\w+ (військ|арм)|арм\w+ польщ|polish (army|military|armed forces)|poderwan\w* .{0,30}(myśliw|lotnict)|polsk\w+ przestrze\w+ powietrzn|повітрян\w+ прост\w+ польщ|польськ\w+ повітрян"),
         DefWord = R(@"obron|obronn|zbroj|wojsk|\barmi|\bnato\b|\bdron|rakiet|myśliw|patriot|himars|\bschron|sabota|dywers|szpieg|hybryd|cyberatak|prowokacj|оборон|озбро|військ|\bармі|\bнато\b|дрон|ракет|винищув|укритт|саботаж|диверс|шпигун|гібридн|кібератак|провокац|defen[cs]e|military|troops|sabotage|\bspy|hybrid|missile|airspace"),
         Threat = R(@"rosj|rosyj|\bputin|kreml|białorus|bałty|росі[яїйюс]|російськ|путін|кремл|білорус|балті|russia|kremlin|belarus|baltic");
+    /// <summary>Український канал: «війна» там означає війну в Україні</summary>
+    public const string Home = "@voynareal";
+    static readonly Regex
+        // уряд радить готуватися: готівка, пальне, запаси, евакуація
+        Prep = R(@"(запас|мати|тримати|зняти|закли|порад|радить|рекоменд).{0,70}(готівк|пальн|запас\w* (вод|їж|продукт))|готівк.{0,60}(пальн|заправ|запас|кібератак)|(zapas|trzyma|mie[ćc] |przygotuj|wypła[ćc]|apel|zaleca|radz[iąa]).{0,70}(gotówk|paliw|zapas\w* (wod|żywn))|gotówk.{0,60}(paliw|tankow|zapas|bezpiecze|cyberatak)|(keep|hold|stock|stash).{0,40}cash|cash.{0,50}(fuel|fill|cars)|блекаут|\bblackout|alert\w* rcb|\brcb (ostrzeg|alarm)|poradnik\w* bezpieczeń|plecak\w* ewakuac|план\w* евакуац|plan\w* ewakuac");
     const string Sip = "Правова допомога, SIP";
     static readonly HashSet<string> Guides = [.. All.Where(f => f.Life).Select(f => f.Name)];
     static readonly HashSet<string> PlHome = [.. All.Where(f => f.Home == "PL").Select(f => f.Name)];
 
-    /// <summary>"law": документи, права й гроші українців у Польщі; "def": захист Польщі від Росії; null: звичайна новина.</summary>
+    /// <summary>"law": документи, права й гроші українців у Польщі; "def": захист Польщі від Росії й поради готуватися; null: звичайна новина.</summary>
     public static string? Prio(Item i)
     {
         if (i.Fc != null) return null;
@@ -162,6 +174,7 @@ static class Sources
         bool pl = Pl.IsMatch(s), home = PlHome.Contains(i.S);
         if ((pl || home && !Us.IsMatch(s) && !Trump.IsMatch(s)) && Who.IsMatch(s) && LawWord.IsMatch(s) && (Who.IsMatch(i.T) || LawWord.IsMatch(i.T)) && !War.IsMatch(i.T)) return "law";
         if (pl && DefWord.IsMatch(i.T) && Threat.IsMatch(s)) return "def";
+        if ((pl || home) && Prep.IsMatch(i.T)) return "def";
         return null;
     }
 

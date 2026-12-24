@@ -173,6 +173,8 @@ partial class Store
         if (Cfg.Ver < 2) { Cfg.Top = [.. Cfg.Top.Union([Sources.Tech])]; Cfg.Ver = 2; }
         if (Cfg.Ver < 3) { Cfg.Top = [.. Cfg.Top.Union([Sources.Life])]; Cfg.Ver = 3; }
         if (Cfg.Ver < 4) { Cfg.Top = [.. Cfg.Top.Union([Sources.Play])]; Cfg.Ver = 4; }
+        // «Реальна Війна»: дописи без упізнаної теми теж потрібні
+        if (Cfg.Ver < 5) { Cfg.All = [.. Cfg.All.Union(Cfg.Ch.Where(c => c.Equals(Sources.Home, StringComparison.OrdinalIgnoreCase)))]; Cfg.Top = [.. Cfg.Top.Union([Sources.World])]; Cfg.Ver = 5; }
         News = Load<List<Item>>("news.json") ?? [];
         Tastes = Load<List<Taste>>("taste.json") ?? [];
         Digests = Load<List<Digest>>("digest.json") ?? [];
@@ -297,7 +299,7 @@ partial class Store
             var ch = Cfg.Ch.ToArray(); var every = Cfg.All.ToHashSet();
             await Task.WhenAll(
                 Sources.All.Where(f => f.Reg == null || Cfg.Reg.Contains(f.Reg)).Select(f => Guard(f.Reg == null ? f.Name : $"{f.Name}, {Sources.Regions[f.Reg]}", async () => { var b = await http.GetByteArrayAsync(f.Url); var l = await Task.Run(() => ParseFeed(b, f)); lock (got) got.AddRange(l); }))
-                .Concat(ch.Select(c => Guard(c, async () => { var h = await http.GetStringAsync("https://t.me/s/" + c[1..]); var l = await Task.Run(() => ParseTelegram(h, c, every.Contains(c))); lock (got) got.AddRange(l); }))));
+                .Concat(ch.Select(c => Guard(c, async () => { var l = await Channel(c, every.Contains(c)); lock (got) got.AddRange(l); }))));
             lock (Errors) foreach (var k in Errors.Keys.Where(k => k[0] == '@' && !Cfg.Ch.Contains(k)).ToList()) Errors.Remove(k);
             // розбори фактчекерів виходять рідко, тому тримаємо їх тиждень
             DateTimeOffset now = DateTimeOffset.Now, from = now.AddHours(-48), week = now.AddDays(-7);
@@ -310,12 +312,32 @@ partial class Store
             foreach (var n in got) if (n.R == null && local.TryGetValue(n.U, out var where)) n.R = where; else if (n.R != null && got.Find(m => m.U == n.U && m.Top.Count > 0) is { } main) { n.Top = main.Top; n.X = false; }
             // поради для українців теж виходять рідко
             var all = got.Concat(News).Where(n => n.Time > (n.Fc != null || Sources.All.Any(f => f.Life && f.Name == n.S) ? week : from) && (!n.Tg || Cfg.Ch.Contains(n.S) && (n.Top.Count > 0 || Cfg.All.Contains(n.S)))).Where(n => n.R == null || n.Top.Count > 0 || Cfg.Reg.Contains(n.R)).DistinctBy(n => n.U).OrderByDescending(n => n.Time).ToList();
-            News = [.. all.Where(n => n.Fc == null).Take(1500).Concat(all.Where(n => n.Fc != null)).OrderByDescending(n => n.Time)];
+            News = [.. all.Where(n => n.Fc == null).Take(2200).Concat(all.Where(n => n.Fc != null)).OrderByDescending(n => n.Time)];
             await Regroup();
             if (got.Count > 0) { NewsAt = DateTimeOffset.Now; Save("news.json", News); CheckTopics(); CheckBurst(); }
         }
         finally { Loading = false; newsGate.Release(); }
         Changed?.Invoke();
+    }
+
+    /// <summary>Дописи каналу. Сторінка показує лише останні 20, тож гортаємо назад, доки не дійдемо до вже відомих, але не далі 48 годин.</summary>
+    async Task<List<Item>> Channel(string c, bool every)
+    {
+        var had = News.Where(n => n.S == c).Select(n => n.Time).ToList();
+        DateTimeOffset now = DateTimeOffset.Now, last = had.Count > 0 && had.Min() < now.AddHours(-36) ? had.Max() : now.AddHours(-48);
+        var res = new List<Item>(); string at = "https://t.me/s/" + c[1..], url = at;
+        for (int page = 0; page < 10; page++)
+        {
+            string h;
+            try { h = await http.GetStringAsync(url); var l = await Task.Run(() => ParseTelegram(h, c, every)); res.AddRange(l); }
+            catch (Exception e) when (page > 0 && e is HttpRequestException or TaskCanceledException or FormatException) { break; }
+            var ids = Regex.Matches(h, "data-post=\"\\w+/(\\d+)\"").Select(m => long.Parse(m.Groups[1].Value, Inv)).ToList();
+            var times = Regex.Matches(h, "<time[^>]*datetime=\"([^\"]+)\"").Select(m => DateTimeOffset.TryParse(m.Groups[1].Value, Inv, DateTimeStyles.AssumeUniversal, out var t) ? t : now).ToList();
+            if (ids.Count == 0 || times.Count == 0 || times.Min() <= last) break;
+            url = at + "?before=" + ids.Min().ToString(Inv);
+            await Task.Delay(300);
+        }
+        return res;
     }
 
     /// <summary>Що люди зараз найбільше шукають у Google, і новини про це</summary>
@@ -406,7 +428,7 @@ partial class Store
                 fc = Sources.Verdict(title);
                 if (top.Count == 0 && f.Name == "StopFake") top.Add("Україна");
             }
-            if (top.Count == 0 && !f.Wide && f.Reg == null) continue;
+            if (top.Count == 0 && f.Reg == null || f.Reg != null && Sources.Dull(title, url)) continue;
             url = Regex.Replace(url, @"\?mod=rss\w*$", ""); // та сама стаття WSJ у різних стрічках має різний хвіст
             var img = e.Elements().FirstOrDefault(x => x.Name.LocalName == "enclosure" && (x.Attribute("type")?.Value.StartsWith("image") ?? false))?.Attribute("url")?.Value
                 ?? e.Descendants().FirstOrDefault(x => x.Name.LocalName is "thumbnail" or "content" && x.Name.NamespaceName.Contains("mrss", StringComparison.OrdinalIgnoreCase))?.Attribute("url")?.Value
@@ -423,7 +445,8 @@ partial class Store
         foreach (var part in Regex.Split(html, "(?=data-post=\")").Skip(1))
         {
             var post = Regex.Match(part, "^data-post=\"([\\w]+/\\d+)\"");
-            var text = Regex.Match(part, "tgme_widget_message_text[^>]*>(.*?)</div>", RegexOptions.Singleline);
+            // у відповіді першим стоїть текст чужого допису (js-message_reply_text), він нам не потрібен
+            var text = Regex.Match(part, "js-message_text\\b[^>]*>(.*?)</div>", RegexOptions.Singleline);
             var time = Regex.Match(part, "<time[^>]*datetime=\"([^\"]+)\"");
             if (!post.Success || !text.Success || !DateTimeOffset.TryParse(time.Groups[1].Value, Inv, DateTimeStyles.AssumeUniversal, out var t)) continue;
             var lines = Regex.Split(text.Groups[1].Value, @"<br\s*/?>").Select(x => Sources.Unsign(Clean(x, 400))).Where(x => x.Length > 2).ToList();
@@ -431,7 +454,7 @@ partial class Store
             var title = Clean(lines[0], 180);
             var body = Clean(string.Join(" ", lines.Skip(1)), 320);
             // канал про все пише не лише про Україну, тож «війна» там ще не означає війну в Україні
-            var top = Sources.Classify(title, body, "", every ? "" : "UA");
+            var top = Sources.Classify(title, body, "", every && !ch.Equals(Sources.Home, StringComparison.OrdinalIgnoreCase) ? "" : "UA");
             if (top.Count == 0 && !every) continue;
             res.Add(new Item { T = title, U = "https://t.me/" + post.Groups[1].Value, S = ch, D = body, Time = t, Top = top, Tg = true });
         }

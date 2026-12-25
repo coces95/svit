@@ -64,13 +64,13 @@ partial class Store
     {
         if (!Cfg.Tr) return [];
         var pool = Digests.Take(1).SelectMany(d => d.News).Concat(Saved).SelectMany(c => c.Items).Concat(Cfg.Hype ? Trends.SelectMany(t => t.News) : [])
-            .Concat(News.Where(n => n.Top.Count == 0 || n.Top.Any(Cfg.Top.Contains))).DistinctBy(i => i.U).Where(i => Sources.Lang(i) != "uk").OrderBy(i => i.X).ToList();
+            .Concat(News.Concat(World).Where(n => n.Top.Count == 0 || n.Top.Any(Cfg.Top.Contains))).DistinctBy(i => i.U).Where(i => Sources.Lang(i) != "uk").OrderBy(i => i.X).ToList();
         return [.. pool.Where(i => i.Uk == null).Select(i => (object)new { u = i.U, l = Sources.Lang(i), x = Calm(i), k = "t" })
             .Concat(pool.Where(i => i.Ud == null && i.D != "").Select(i => (object)new { u = i.U, l = Sources.Lang(i), x = i.D, k = "d" })).Take(max)];
     }
 
     /// <summary>Початки статей, які ще не перекладено, від найновішого</summary>
-    public List<object> UntranslatedTexts(int max) => !Cfg.Tr ? [] : [.. News.Concat(Digests.SelectMany(d => d.News).Concat(Saved).SelectMany(c => c.Items)).DistinctBy(i => i.U)
+    public List<object> UntranslatedTexts(int max) => !Cfg.Tr ? [] : [.. News.Concat(World).Concat(Digests.SelectMany(d => d.News).Concat(Saved).SelectMany(c => c.Items)).DistinctBy(i => i.U)
         .Where(i => Texts.TryGetValue(i.U, out var t) && t.Ub == null && Sources.Lang(i) != "uk").Take(max).Select(i => (object)new { u = i.U, l = Sources.Lang(i), x = Texts[i.U].B, k = "b" })];
     public void SetTexts(List<(string U, string K, string X)> list)
     {
@@ -84,10 +84,10 @@ partial class Store
     /// <param name="list">адреса, "t" або "d", переклад; порожній = не вийшло, вдруге не пробуємо</param>
     public void SetTranslations(List<(string U, string K, string X)> list, bool last)
     {
-        var all = News.Concat(Digests.SelectMany(d => d.News).Concat(Saved).SelectMany(c => c.Items)).Concat(Trends.SelectMany(t => t.News)).ToLookup(i => i.U);
+        var all = News.Concat(World).Concat(Digests.SelectMany(d => d.News).Concat(Saved).SelectMany(c => c.Items)).Concat(Trends.SelectMany(t => t.News)).ToLookup(i => i.U);
         foreach (var (u, k, x) in list) foreach (var i in all[u]) if (k == "t") i.Uk = x; else i.Ud = x;
         if (last || ++batches % 15 == 0) // зберігаємо й дорогою, щоб робота не пропала, якщо програму закриють
-            try { Save("news.json", News); Save("digest.json", Digests); Save("saved.json", Saved); }
+            try { Save("news.json", News); Save("world.json", World); Save("digest.json", Digests); Save("saved.json", Saved); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Program.Log(e); }
         CheckTopics();
         if (last) _ = Reheat();

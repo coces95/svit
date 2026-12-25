@@ -153,6 +153,8 @@ partial class Store
 
     public Cfg Cfg { get; private set; }
     public List<Item> News { get; private set; }
+    /// <summary>Світові новини за добу, лише для карти подій</summary>
+    public List<Item> World { get; private set; }
     /// <summary>Початки статей за адресою. Окремо від новин, щоб список лишався легким</summary>
     public Dictionary<string, Body> Texts { get; private set; } = [];
     public Dictionary<string, Dictionary<string, double[]>> Rates { get; } = [];
@@ -189,6 +191,7 @@ partial class Store
         // чотири дайджести на день; свої години й вимкнений дайджест не чіпаємо
         if (Cfg.Ver < 6) { if (Cfg.Dig is ["10:00", "23:00"]) Cfg.Dig = ["10:00", "16:00", "19:00", "23:00"]; Cfg.Ver = 6; }
         News = Load<List<Item>>("news.json") ?? [];
+        World = Load<List<Item>>("world.json") ?? [];
         Texts = Load<Dictionary<string, Body>>("texts.json") ?? [];
         Tastes = Load<List<Taste>>("taste.json") ?? [];
         Digests = Load<List<Digest>>("digest.json") ?? [];
@@ -309,10 +312,10 @@ partial class Store
         try
         {
             Loading = true; Changed?.Invoke();
-            var got = new List<Item>();
+            List<Item> got = [], wide = [];
             var ch = Cfg.Ch.ToArray(); var every = Cfg.All.ToHashSet();
             await Task.WhenAll(
-                Sources.All.Where(f => f.Reg == null || Cfg.Reg.Contains(f.Reg)).Select(f => Guard(f.Reg == null ? f.Name : $"{f.Name}, {Sources.Regions[f.Reg]}", async () => { var b = await http.GetByteArrayAsync(f.Url); var l = await Task.Run(() => ParseFeed(b, f)); lock (got) got.AddRange(l); }))
+                Sources.All.Where(f => f.Reg == null || Cfg.Reg.Contains(f.Reg)).Select(f => Guard(f.Reg == null ? f.Name : $"{f.Name}, {Sources.Regions[f.Reg]}", async () => { var b = await http.GetByteArrayAsync(f.Url); var l = await Task.Run(() => ParseFeed(b, f)); lock (got) (f.Map ? wide : got).AddRange(l); }))
                 .Concat(ch.Select(c => Guard(c, async () => { var l = await Channel(c, every.Contains(c)); lock (got) got.AddRange(l); }))));
             lock (Errors) foreach (var k in Errors.Keys.Where(k => k[0] == '@' && !Cfg.Ch.Contains(k)).ToList()) Errors.Remove(k);
             // розбори фактчекерів виходять рідко, тому тримаємо їх тиждень
@@ -327,8 +330,12 @@ partial class Store
             // поради для українців теж виходять рідко
             var all = got.Concat(News).Where(n => n.Time > (n.Fc != null || Sources.All.Any(f => f.Life && f.Name == n.S) ? week : from) && (!n.Tg || Cfg.Ch.Contains(n.S) && (n.Top.Count > 0 || Cfg.All.Contains(n.S)))).Where(n => n.R == null || n.Top.Count > 0 || Cfg.Reg.Contains(n.R)).DistinctBy(n => n.U).OrderByDescending(n => n.Time).ToList();
             News = [.. all.Where(n => n.Fc == null).Take(2200).Concat(all.Where(n => n.Fc != null)).OrderByDescending(n => n.Time)];
+            var kept = World.DistinctBy(n => n.U).ToDictionary(n => n.U); var main2 = News.Select(n => n.U).ToHashSet();
+            foreach (var n in wide) if (kept.TryGetValue(n.U, out var o)) { if (o.T == n.T) n.Uk = o.Uk; if (o.D == n.D) n.Ud = o.Ud; }
+            World = [.. wide.Concat(World).Where(n => n.Time > now.AddHours(-24) && !main2.Contains(n.U)).DistinctBy(n => n.U).OrderByDescending(n => n.Time).Take(400)];
+            got.AddRange(wide); // далі потрібні лише початки статей
             await Regroup();
-            if (got.Count > 0) { NewsAt = DateTimeOffset.Now; Save("news.json", News); KeepTexts(got); CheckTopics(); CheckBurst(); }
+            if (got.Count > 0) { NewsAt = DateTimeOffset.Now; Save("news.json", News); Save("world.json", World); KeepTexts(got); CheckTopics(); CheckBurst(); }
         }
         finally { Loading = false; newsGate.Release(); }
         Changed?.Invoke();
@@ -402,7 +409,7 @@ partial class Store
     void KeepTexts(List<Item> got)
     {
         foreach (var n in got) if (n.B != null && (!Texts.TryGetValue(n.U, out var t) || t.B != n.B)) Texts[n.U] = new Body { B = n.B };
-        var live = News.Concat(Digests.SelectMany(d => d.News).Concat(Saved).SelectMany(c => c.Items)).Select(n => n.U).ToHashSet();
+        var live = News.Concat(World).Concat(Digests.SelectMany(d => d.News).Concat(Saved).SelectMany(c => c.Items)).Select(n => n.U).ToHashSet();
         foreach (var u in Texts.Keys.Where(u => !live.Contains(u)).ToList()) Texts.Remove(u);
         Save("texts.json", Texts);
     }
@@ -510,16 +517,18 @@ partial class Store
     }
 
     /// <summary>Однакові новини в одній картці, найновіші вгорі. Рахуємо у фоні, щоб панель не гальмувала.</summary>
-    List<List<Item>> groups = [], full = [];
+    List<List<Item>> groups = [], full = [], wideGroups = [];
     double[] near = [];
     Dictionary<int, Storm> heat = [];
     async Task Regroup()
     {
-        var n = News; var t = Tastes;
+        var n = News; var w = World; var t = Tastes;
         // у картці від кожного джерела лишаємо найновіше
         var (a, g, r, h) = await Task.Run(() => { foreach (var i in n) _ = i.P; var a = Sources.Group(n); var g = a.Select(x => x.DistinctBy(i => i.S).ToList()).ToList(); return (a, g, Sources.Near(g, t), Sources.Heat(g, a, DateTimeOffset.Now)); });
-        if (n != News) { await Regroup(); return; } // поки рахували, новини змінилися
-        full = a; groups = g; near = r; heat = h;
+        // світові групуємо разом зі звичайними: про що вже є картка у стрічці, того на карті не повторюємо
+        var wg = w.Count == 0 ? [] : await Task.Run(() => { var only = w.ToHashSet(); return Sources.Group([.. n.Where(i => i.Fc == null && i.Time > w[^1].Time.AddHours(-24)).Concat(w).OrderByDescending(i => i.Time)]).Where(g => g.All(only.Contains)).Select(x => x.DistinctBy(i => i.S).ToList()).ToList(); });
+        if (n != News || w != World) { await Regroup(); return; } // поки рахували, новини змінилися
+        full = a; groups = g; near = r; heat = h; wideGroups = wg;
         if (t != Tastes) await Retaste(); // поки рахували, користувач щось позначив
     }
 
@@ -541,7 +550,7 @@ partial class Store
         var rest = Tastes.Where(t => t.U != url).ToList();
         if (v != 0)
         {
-            var i = groups.FirstOrDefault(g => g.Any(i => i.U == url))?[0];
+            var i = groups.Concat(wideGroups).FirstOrDefault(g => g.Any(i => i.U == url))?[0];
             if (i == null) return;
             rest.Insert(0, new Taste { U = url, T = i.T, D = i.D, Good = v > 0 });
         }
@@ -557,6 +566,8 @@ partial class Store
     /// <summary>own = скільки різних видань пише про подію, без Telegram; видання одного власника рахуються за одне.</summary>
     bool Muted(Item i) => Cfg.Press.GetValueOrDefault(i.S) < 0;
     IEnumerable<Cluster> Clusters() => groups.Select((all, i) => (g: Cfg.Press.ContainsValue(-1) ? all.Where(x => !Muted(x)).ToList() : all, i)).Where(x => x.g.Count > 0).Select(x => (x.g, x.i)).Select(x => Make(x.g, x.i));
+    IEnumerable<Cluster> Wide() => wideGroups.Select(g => g.Where(x => !Muted(x)).ToList()).Where(g => g.Count > 0)
+        .Select(g => new Cluster { Mood = Mood(g, 0), Top = [.. g.SelectMany(i => i.Top).Distinct()], Own = g.Select(Sources.Owner).Distinct().Count(), Items = g });
     Cluster Make(List<Item> g, int i) => new() { Mood = Mood(g, near[i]), Top = [.. g.SelectMany(i => i.Top).Distinct()], Own = g.Where(i => !i.Tg).Select(Sources.Owner).Distinct().Count(), Items = g, Storm = heat.GetValueOrDefault(i), Hot = heat.GetValueOrDefault(i)?.N ?? 0, Heat = heat.GetValueOrDefault(i)?.Heat ?? 0 };
 
     /// <summary>Чи є просто зараз гаряча подія за темами користувача: тоді на панелі завдань горить вогник.</summary>
@@ -577,7 +588,7 @@ partial class Store
         List<Cluster> next;
         if (on)
         {
-            if (dropped.Concat(Clusters()).Concat(Digests.SelectMany(d => d.News)).FirstOrDefault(Is) is not { } c) return;
+            if (dropped.Concat(Clusters()).Concat(Wide()).Concat(Digests.SelectMany(d => d.News)).FirstOrDefault(Is) is not { } c) return;
             next = [c, .. Saved];
         }
         else { next = [.. Saved.Where(c => !Is(c))]; dropped.Add(old!); }
@@ -825,6 +836,7 @@ partial class Store
                 t = "state",
                 cfg = Cfg,
                 news = Clusters(),
+                world = Wide(),
                 waves = Clusters().Where(c => c.Storm != null).ToDictionary(c => c.Items[^1].U, c => c.Storm!.News.Where(i => !Muted(i)).Select(i => new { i.T, i.Uk, i.D, i.Ud, i.S, i.U, i.Time, i.Tg })),
             counts = News.GroupBy(i => i.S).ToDictionary(g => g.Key, g => g.Count()),
                 digests = Digests,
@@ -849,7 +861,7 @@ partial class Store
                 loading = Loading,
                 topics = Sources.Topics,
             regions = Sources.Regions,
-                sources = Sources.All.DistinctBy(f => f.Name).Select(f => new { n = f.Name, l = f.Level, w = f.Why }),
+                sources = Sources.All.DistinctBy(f => f.Name).Select(f => new { n = f.Name, l = f.Level, w = f.Why, m = f.Map }),
             }, Json);
     }
 

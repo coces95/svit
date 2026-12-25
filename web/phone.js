@@ -12,13 +12,12 @@ const alike=(a,b)=>{let n=0;for(const x of a)if(b.has(x))n++;return n>=3&&n/Math
 function build(){
  const s=JSON.parse(raw),mine=get('cfg',null),t=get('tastes',[]).map(x=>({...x,r:new Set(x.r)}));
  s.cfg={...s.cfg,city:{...HOME},...mine,ch:s.cfg.ch,all:s.cfg.all,dig:s.cfg.dig,kan:{},al:[],wt:mine?.wt??[],reg:mine?.reg??[]};if(mine&&(mine.ver??0)<s.cfg.ver){if((mine.ver??0)<4)s.cfg.top=[...new Set([...mine.top,'Ігри й кіно'])];if((mine.ver??0)<5)s.cfg.top=[...new Set([...s.cfg.top,'Світ'])];s.cfg.ver=JSON.parse(raw).cfg.ver}if(s.cfg.src==='kan')s.cfg.src='mill';
- const off=n=>s.cfg.press[n]<0,news=[];
- for(const c of s.news){
+ const off=n=>s.cfg.press[n]<0,mine2=l=>{const news=[];for(const c of l){
   if(c.items.some(i=>off(i.s))){c.items=c.items.filter(i=>!off(i.s));if(!c.items.length)continue;c.own=Math.min(c.own,new Set(c.items.filter(i=>!i.tg).map(i=>i.s)).size)}
   const own=t.find(x=>c.items.some(i=>i.u===x.u));c.mood=0;
   if(own)c.mood=own.good?1:-1;else if(t.length){const r=roots(c),x=t.find(x=>alike(r,x.r));if(x)c.mood=x.good?1:-1}
-  news.push(c)}
- return {...s,news,saved:get('saved',[]),tastes:t.map(({u,t,good})=>({u,t,good})),seen:get('seen',s.seen),fired:{},keyBusy:false,weather,loading,errors:[...s.errors.filter(e=>e!=='Погода'),...bad],trends:s.cfg.hype?s.trends:[]};
+  news.push(c)}return news};
+ return {...s,news:mine2(s.news),world:mine2(s.world??[]),saved:get('saved',[]),tastes:t.map(({u,t,good})=>({u,t,good})),seen:get('seen',s.seen),fired:{},keyBusy:false,weather,loading,errors:[...s.errors.filter(e=>e!=='Погода'),...bad],trends:s.cfg.hype?s.trends:[]};
 }
 const push=()=>{if(raw)say(build())};
 // ---------- новини ----------
@@ -50,7 +49,7 @@ async function cities(q){
  for(const r of await Promise.all(['uk','pl'].map(lang=>ask(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=${lang}`).catch(()=>null))))try{for(const x of r?.results??[])if(!seen.has(x.id)){seen.add(x.id);list.push({name:x.name,lat:x.latitude,lon:x.longitude,where:[x.admin1,x.country].filter(Boolean).join(', ')})}}catch{}
  say({t:'cities',q,list:list.slice(0,6)});
 }
-const clusters=()=>{const s=JSON.parse(raw);return [...s.news,...s.digests.flatMap(d=>d.news)]},last=c=>c.items[c.items.length-1].u;
+const clusters=()=>{const s=JSON.parse(raw);return [...s.news,...s.world??[],...s.digests.flatMap(d=>d.news)]},last=c=>c.items[c.items.length-1].u;
 // решта: звичайне посилання, айфон показує його у віконці поверх програми, а «Світ» лишається на тому самому місці
 const out=u=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove()};
 const DO={

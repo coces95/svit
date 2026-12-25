@@ -9,8 +9,9 @@ namespace Svit;
 /// <param name="Wide">новини поза темами теж беремо: їх видно, якщо відкрити видання в «Пресі» або позначити його цікавим</param>
 /// <param name="Play">ігри й кіно: усі новини йдуть у цю тему</param>
 /// <param name="Reg">місцеві новини: беремо, лише якщо цей край вибрано</param>
+/// <param name="Map">світові новини: показуємо лише на карті подій, у стрічку, дайджест і «Гаряче» вони не потрапляють</param>
 /// <param name="Owner">спільний власник: його видання рахуємо за одне джерело</param>
-record Feed(string Name, string Url, string Home, int Level, string Why, bool Check = false, string? Owner = null, bool Tech = false, bool Life = false, bool Wide = false, bool Play = false, string? Reg = null);
+record Feed(string Name, string Url, string Home, int Level, string Why, bool Check = false, string? Owner = null, bool Tech = false, bool Life = false, bool Wide = false, bool Play = false, string? Reg = null, bool Map = false);
 
 /// <summary>Гаряча подія: N = скільки різних видань про неї пише, News = усі новини хвилі від найстарішої</summary>
 record Storm(int N, int Heat, List<Item> News);
@@ -82,6 +83,20 @@ static class Sources
         new("StopFake", "https://www.stopfake.org/uk/feed/", "", 3, High, Check: true),
         new("Demagog", "https://demagog.org.pl/fake_news/feed/", "", 3, High, Check: true),
         new("Demagog про політиків", "https://demagog.org.pl/wypowiedzi/feed/", "", 3, High, Check: true),
+        new("BBC News", "https://feeds.bbci.co.uk/news/world/africa/rss.xml", "", 3, Mostly, Owner: "BBC", Map: true),
+        new("BBC News", "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml", "", 3, Mostly, Owner: "BBC", Map: true),
+        new("BBC News", "https://feeds.bbci.co.uk/news/world/asia/rss.xml", "", 3, Mostly, Owner: "BBC", Map: true),
+        new("BBC News", "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml", "", 3, Mostly, Owner: "BBC", Map: true),
+        new("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", "", 0, New, Map: true),
+        new("France 24", "https://www.france24.com/en/rss", "", 0, New, Map: true),
+        new("France 24", "https://www.france24.com/en/africa/rss", "", 0, New, Map: true),
+        new("France 24", "https://www.france24.com/en/americas/rss", "", 0, New, Map: true),
+        new("France 24", "https://www.france24.com/en/asia-pacific/rss", "", 0, New, Map: true),
+        new("France 24", "https://www.france24.com/en/middle-east/rss", "", 0, New, Map: true),
+        new("CNA", "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511", "", 0, New, Map: true),
+        new("Africanews", "https://www.africanews.com/feed/rss", "", 0, New, Map: true),
+        new("MercoPress", "https://en.mercopress.com/rss/", "", 0, New, Map: true),
+        new("The Rio Times", "https://www.riotimesonline.com/feed/", "", 0, New, Map: true),
     ];
 
     public static readonly string[] Topics = ["Україна", "Польща", Life, "Війна", "Росія", "США", "ЄС", World, "Валюта", Tech, Play];

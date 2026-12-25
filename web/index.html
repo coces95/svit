@@ -430,6 +430,7 @@ div.check small{flex-basis:100%;font-size:13px;color:var(--soft)}
 .digs{margin:0 0 10px}
 .digs button:only-child{background:none;color:var(--soft)}
 .digest{margin:0;padding:0 0 0 30px}
+.says .seg{margin:10px 0}.says .seg button{flex:1 1 auto;white-space:nowrap;padding:5px 6px}.says .seg small{font-size:12px;opacity:.7}.says+.prh{margin:18px 4px 10px}.says .srcline span{font-size:15px;line-height:1.35}
 .digest li::marker{color:var(--grey);font-size:17px;font-weight:600}
 .empty{color:var(--grey);margin:12px 4px}
 .week .empty{display:block;margin:4px 10px}
@@ -479,9 +480,9 @@ div.check small{flex-basis:100%;font-size:13px;color:var(--soft)}
 body:not(.live) :is(.days *,.scene *,.flame i,.pt i,.pt em),body:not(.live) .pt::before,body:not(.live) .rail::before,body:not(.live) .rail::after{animation-play-state:paused!important}
 body:not(.live) :is(.days .bolt,.scene.t u){animation:none!important}
 @media(prefers-reduced-motion:reduce){.panel,.panel *{transition:none!important}.scene{display:none}.days *,.flame i,.rail::before,.rail::after,.pt i,.pt em,.pt::before{animation:none!important}}
-/* стрілка вниз розгортає новину: торкатися можна всього правого нижнього кута, сама стрілка це вигин третьої лінії надійності: той самий колір, прозорість і товщина */
+/* стрілка вниз розгортає новину: торкатися можна всієї нижньої третини картки, усе вище відкриває статтю; сама стрілка це вигин третьої лінії надійності: той самий колір, прозорість і товщина */
 .pn{flex:none;font-size:12px;color:var(--soft);white-space:nowrap}
-.down{position:absolute;right:0;bottom:0;z-index:2;width:130px;height:40px;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 22px 4px 0}
+.down{position:absolute;left:0;right:0;bottom:0;z-index:2;height:clamp(40px,34%,64px);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 22px 4px 0}
 .down svg{width:44px;height:12px;fill:none;stroke:#808080;stroke-width:3;stroke-linejoin:round}.bars+.down svg{display:none}
 .story:not(:has([aria-expanded=true])):not(#x) .open-btn>.bars{align-items:flex-start;height:3px}
 /* біле світло наростає до кінчика стрілки */

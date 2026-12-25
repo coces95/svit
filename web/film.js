@@ -40,7 +40,7 @@ const shotOf=p=>{const L=BIG.test(p[0])?75:p[3]===1?17:p[3]===2?32:20;return {x:
 // вибираємо найважливіше, але так, щоб одне місто чи країна не зайняли весь фільм
 function filmPick(){
  const day=Date.now()-24*H,all=[];
- for(const c of S.news){if(c.mood<0||c.items[0].fc||extra(c)||c.top.length&&!c.top.some(t=>cfg.top.includes(t)))continue;
+ for(const c of wideNews()){if(noped(c)||c.items[0].fc||extra(c)||c.top.length&&!c.top.some(t=>cfg.top.includes(t)))continue;
   const p=place(c),e=kind(c),t=Math.min(...c.items.map(i=>+new Date(i.time)));if(!p||!e||t<day||kd&&e.x[0]!==kd)continue;
   all.push({c,p,e,t,s:3*c.own+6*c.hot+(e.hit?2:0)+(photo(c)?1:0)+cLevel(c)*.5})}
  const pool=[...all],ev=[],near=(a,b)=>Math.hypot(a[1]-b[1],a[2]-b[2])<9;

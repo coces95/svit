@@ -100,6 +100,7 @@ svg{display:block;flex:none}
 .hotl.max{color:#8cc4ff;--f1:#2f8bff;--f2:#c8eeff}
 .story.hot.max{background:linear-gradient(100deg,rgba(47,139,255,.34),rgba(47,139,255,.07) 55%,transparent),var(--card);box-shadow:inset 0 0 0 1.500px rgba(80,160,255,.7)}
 .flame{position:relative;display:inline-block;width:18px;height:20px;vertical-align:-3px;margin-right:6px}
+.story .hotl{white-space:nowrap}.story .flame{width:15px;height:17px;margin-right:4px}.story .hotl .deg{margin-left:0}
 .flame i{transform-origin:50% 92%;animation:flicker 1.100s ease-in-out infinite}
 .flame .f2{animation-duration:.8s;animation-delay:-.3s}
 @keyframes flicker{0%,100%{transform:none}25%{transform:scale(.94,1.08) skewX(3deg)}50%{transform:scale(1.04,.94)}75%{transform:scale(.96,1.05) skewX(-3deg)}}
@@ -289,7 +290,6 @@ svg.flag{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-
 .legend b{color:#fff}
 .legend [aria-pressed=true]{color:#fff;text-decoration:underline;text-underline-offset:4px}
 .ok{--c:var(--ok)}.part{--c:var(--part)}.fake{--c:var(--fake)}.rumor{--c:var(--rumor)}
-
 .story{--bg:var(--card);--bgh:var(--hover);position:relative;background:var(--bg);border-radius:var(--r);margin-bottom:6px}
 .story.part{--bg:#43310f;--bgh:#4d3914}.story.fake{--bg:#4a211e;--bgh:#562824}
 .story.check{--c:var(--blue)}
@@ -584,9 +584,9 @@ input,select{font-size:16px!important}
 .story:not(:has([aria-expanded=true])):not(#x) .by>:first-child{transform:scale(.84);transform-origin:0 50%;margin-right:-4px}
 .story:not(:has([aria-expanded=true])):not(#x):not(.lead) .open-btn{padding:10px 14px 20px}
 /* вогник і його градуси внизу праворуч */
-.story:not(:has([aria-expanded=true])):not(#x) .flame{position:absolute;right:13px;bottom:17px;margin:0;z-index:1}
-.story:not(:has([aria-expanded=true])):not(#x) .deg{position:absolute;right:35px;bottom:19px;margin:0;vertical-align:0;font-size:10px;line-height:1}
-.story:not(:has([aria-expanded=true])):not(#x).lead :is(.flame,.deg){margin-bottom:6px}
+
+
+
 .story:not(:has([aria-expanded=true])):not(#x).hot:not(.lead) strong::after{content:"";display:inline-block;width:46px;height:1px}
 .story:not(:has([aria-expanded=true])):not(#x).hot.lead .lede,.story:not(:has([aria-expanded=true])):not(#x).hot.lead:not(:has(.lede)) strong{padding-right:52px}
 

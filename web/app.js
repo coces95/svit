@@ -60,7 +60,7 @@ function grow(n,from){
 }
 function morph(k){
  const at=k=>[...$('list').querySelectorAll('[data-k]')].find(x=>x.dataset.k===k)?.closest('.story'),box=e=>e.closest('li')??e,R=e=>e?.getBoundingClientRect(),f=$('feed');
- const draw=k=>{const e=at(k),c=(tab===DG?S.digests[dig].news:tab===SV?kept:wideNews()).find(c=>key(c)===k);if(!e||!c)return;const im=e.querySelector('.thumb');e.outerHTML=card(c);const n=at(k);n._h=n.outerHTML;if(im)n.querySelector('.thumb')?.replaceWith(im)};
+ const draw=k=>{const e=at(k),c=(tab===DG?S.digests[dig]?.news??[]:tab===SV?kept:wideNews()).find(c=>key(c)===k);if(!e||!c)return;const im=e.querySelector('.thumb');e.outerHTML=card(c);const n=at(k);n._h=n.outerHTML;if(im)n.querySelector('.thumb')?.replaceWith(im)};
  const a=at(k);if(!a)return;
  const im0=a.querySelector('.thumb'),h0=a.querySelector('strong'),r0=R(a),ph=R(im0),hr0=R(h0),by0=R(a.querySelector('.by')),fs0=parseFloat(getComputedStyle(h0).fontSize);
  const line=(R(document.getElementById('stick'))?.bottom??0)+8,want=Math.max(r0.top,line);
@@ -95,7 +95,7 @@ async function toggle(k){
  og=false;full=null;
  const at=k=>[...$('list').querySelectorAll('[data-k]')].find(x=>x.dataset.k===k)?.closest('.story'),art=()=>at(k);
  // міняємо лише потрібні картки: якщо малювати всю стрічку, фото завантажуються наново і рух смикається
- const redraw=k=>{const e=at(k),c=(tab===DG?S.digests[dig].news:tab===SV?kept:wideNews()).find(c=>key(c)===k);if(!e||!c)return;const im=e.querySelector('.thumb');e.outerHTML=card(c);const n=at(k);n._h=n.outerHTML;if(im)at(k).querySelector('.thumb')?.replaceWith(im)};
+ const redraw=k=>{const e=at(k),c=(tab===DG?S.digests[dig]?.news??[]:tab===SV?kept:wideNews()).find(c=>key(c)===k);if(!e||!c)return;const im=e.querySelector('.thumb');e.outerHTML=card(c);const n=at(k);n._h=n.outerHTML;if(im)at(k).querySelector('.thumb')?.replaceWith(im)};
  if(folding)return;
  const old=opened===k?art()?.querySelector('.more'):null;
  if(old&&!calm.matches){folding=true;old.style.overflow='hidden';await move(old,[{height:old.offsetHeight+'px',opacity:1},{height:'0px',paddingTop:'0px',opacity:0}],150)?.finished.catch(()=>{});folding=false}
@@ -414,7 +414,7 @@ const DIRECT=!!window.svitDirect,ICO=p=>`<svg width="16" height="16" viewBox="0 
 const infoBtn=(k,o)=>!o?'':`<button class="info" data-info="${esc(k)}" aria-expanded="true" aria-label="Згорнути новину" title="Згорнути">${ICO('M5 15l7-7 7 7')}</button>`;
 const markBtn=c=>{const on=!!savedOf(c);return `<button class="mark" data-mark="${esc(key(c))}" aria-pressed="${on}" aria-label="Зберегти новину" title="${on?'Прибрати зі збережених':'Зберегти на потім'}">${MARK}</button>`};
 const when=t=>new Date(t).toDateString()===new Date().toDateString()?clock(t):new Date(t).toLocaleString('uk-UA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-let dig=0;
+let dig=0,sayOn=false; // sayOn: у дайджесті відкрито вкладку «Заяви»
 const papers=n=>n%10===1&&n%100!==11?'видання':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'різні видання':'різних видань';
 // запитання для Claude або Gemini: людина вставляє його у свій чат сама
 const RULES='Знайди в інтернеті незалежні джерела й порівняй їх. Почни з одного слова: ПРАВДА, ЧАСТКОВО, ФЕЙК або НЕВІДОМО. Далі 3–5 простих речень українською: що підтверджено, що ні, хто першим це повідомив. Дай посилання. Якщо доказів бракує, так і скажи, не вгадуй.';
@@ -434,7 +434,7 @@ function drawNews(){
  const T=S.topics.filter(t=>cfg.top.includes(t));if(tab!=='Усі'&&tab!==ME&&!PAGES.includes(tab)&&!T.includes(tab))tab='Усі';
  rail();
  put($('tabs'),['Усі',ME,...T].map(t=>`<button data-t="${t}" aria-pressed="${t===tab}">${t}</button>`).join(''));
- $('pulse').hidden=!!q||PAGES.includes(tab)||DIRECT&&tab===ME;$('bar').hidden=$('legend').hidden=PAGES.includes(tab);$('hype').hidden=true;$('title').hidden=!PAGES.includes(tab);$('title').textContent={[DG]:'Дайджест',[FC]:'Правда чи фейк',[SV]:SV,[PR]:PR,[MP]:'Карта подій'}[tab]??'';if(tab===DG)return drawDigest();if(tab===PR)return drawPress();if(tab===MP)return drawMap();
+ $('pulse').hidden=!!q||PAGES.includes(tab)||DIRECT&&tab===ME;$('bar').hidden=$('legend').hidden=PAGES.includes(tab);$('hype').hidden=true;$('title').hidden=!PAGES.includes(tab);put($('title'),{[DG]:`<button data-dg="0" aria-pressed="${!sayOn}">Дайджест</button><button data-dg="1" aria-pressed="${sayOn}">Заяви</button>`,[FC]:'Правда чи фейк',[SV]:SV,[PR]:PR,[MP]:'Карта подій'}[tab]??'');if(tab===DG)return drawDigest();if(tab===PR)return drawPress();if(tab===MP)return drawMap();
  const hits=seek(q);
  only=S.sources.find(s=>s.n===q&&!s.m)?.n??cfg.ch.find(c=>c===q)??null;
  const fits=c=>only?c.items.some(i=>i.s===only):!q||c.items.some(i=>hits(norm([i.t,i.d,i.s,i.uk,i.ud].join(' '))));
@@ -572,14 +572,16 @@ function says(from,to){
  const df=new Map();for(const c of S.news)for(const w of new Set(sayW(c.items[0].uk||c.items[0].t)))df.set(w,(df.get(w)??0)+1);
  const wt=w=>Math.log((S.news.length+1)/((df.get(w)??0)+1))**1.4;return r.map(l=>sayOnce(l,wt));
 }
-function saysBox(){
- const to=dig?+new Date(S.digests[dig].slot):Date.now();if(sayWas[0]!==S.news||sayWas[1]!==dig)sayWas=[S.news,dig,says(to-24*H,to)];const r=sayWas[2];if(!r.some(l=>l.length))return '';
- if(!r[sayer].length)sayer=r.findIndex(l=>l.length);
- return `<section class="says"><h3 class="prh">Заяви за добу</h3><div class="seg" role="group" aria-label="Чиї заяви">${SAY.map((p,i)=>r[i].length?`<button data-say="${i}" aria-pressed="${i===sayer}">${p.name} <small>${r[i].length}</small></button>`:'').join('')}</div>${few('says'+sayer,r[sayer].map(i=>`<button class="srcline" data-u="${esc(i.u)}"><span>${esc(tt(i))}</span><small>${bars(i.s)}${i.tg?TG+' ':''}${esc(i.s)}, ${when(i.time)}</small></button>`))}</section>`;
+function drawSays(){
+ if(sayWas[0]!==S.news)sayWas=[S.news,says(Date.now()-24*H,Date.now())];const r=sayWas[1];
+ if(!r[sayer].length)sayer=Math.max(0,r.findIndex(l=>l.length));
+ paint(r.some(l=>l.length)?`<section class="says"><div class="seg" role="group" aria-label="Чиї заяви">${SAY.map((p,i)=>r[i].length?`<button data-say="${i}" aria-pressed="${i===sayer}">${p.name} <small>${r[i].length}</small></button>`:'').join('')}</div>${r[sayer].map(i=>`<button class="srcline" data-u="${esc(i.u)}"><span>${esc(tt(i))}</span><small>${bars(i.s)}${i.tg?TG+' ':''}${esc(i.s)}, ${when(i.time)}</small></button>`).join('')}</section>`:'<p class="empty">За останню добу заяв не було.</p>');
+ $('upd').textContent=S.loading?'Оновлюю…':'';
 }
 function drawDigest(){
+ if(sayOn)return drawSays();
  const l=S.digests;if(dig>=l.length)dig=0;
- paint(l.length?`<div class="seg digs">${l.map((d,i)=>`<button data-dig="${i}" aria-pressed="${i===dig}">${slotName(d).replace('Сьогодні о ','').replace(' о ',' ')}</button>`).join('')}</div><button class="wide play" data-tale="dig">${PLAY}Дивитися як історії</button>${saysBox()}<h3 class="prh">Головні новини</h3><ol class="digest">${l[dig].news.map(c=>`<li>${card(c)}</li>`).join('')}</ol><p class="empty">Вище ті події, про які пише більше різних видань. Це не оцінка правдивості.</p>`
+ paint(l.length?`<div class="seg digs">${l.map((d,i)=>`<button data-dig="${i}" aria-pressed="${i===dig}">${slotName(d).replace('Сьогодні о ','').replace(' о ',' ')}</button>`).join('')}</div><button class="wide play" data-tale="dig">${PLAY}Дивитися як історії</button><ol class="digest">${l[dig].news.map(c=>`<li>${card(c)}</li>`).join('')}</ol><p class="empty">Вище ті події, про які пише більше різних видань. Це не оцінка правдивості.</p>`
   :`<p class="empty">${cfg.dig.length?'Дайджест ще не готовий. Він з’явиться о '+cfg.dig.join(', ')+'.':'Дайджест вимкнено. Увімкни його в налаштуваннях.'}</p>`);
  $('upd').textContent=S.loading?'Оновлюю…':'';
 }
@@ -657,7 +659,7 @@ $('list').onclick=e=>{
   const u=e.target.closest('[data-u]');if(u){opensAdd(withLink(u.dataset.u),2);return openUrl(u.dataset.u,og&&u.matches('.readbtn'),u.matches('.readbtn'))}
  const s=e.target.closest('[data-ask]');if(s){const c=[...wideNews(),...S.digests.flatMap(d=>d.news),...kept].find(c=>key(c)===s.dataset.for);if(!DIRECT)localStorage.asked=1;return post({t:'ask',to:s.dataset.ask,text:c?askNews(c):askText(q)})}
  const mk=e.target.closest('[data-mark]');if(mk)return mark(mk);
- const sy=e.target.closest('[data-say]');if(sy){sayer=+sy.dataset.say;full=null;drawNews();$('list').querySelectorAll('.says .srcline').forEach(x=>enter(x));return $('list').querySelector('[data-say][aria-pressed=true]')?.focus({preventScroll:true})}
+ const sy=e.target.closest('[data-say]');if(sy){sayer=+sy.dataset.say;drawNews();$('list').querySelectorAll('.says .srcline').forEach(x=>enter(x));return $('list').querySelector('[data-say][aria-pressed=true]')?.focus({preventScroll:true})}
  const g=e.target.closest('[data-dig]');if(g){dig=+g.dataset.dig;opened=null;drawNews();enter($('list').querySelector('.digest'));return $('list').querySelector('[data-dig][aria-pressed=true]').focus()}
  if(e.target.id==='more'){shown+=40;return drawNews()}
  const al=e.target.closest('[data-all]');if(al){const k=al.dataset.all,get=()=>[...$('list').querySelectorAll('[data-all]')].find(x=>x.dataset.all===k),y=al.getBoundingClientRect().top,ch=al.closest('.story')?.getBoundingClientRect().height;full=full===k?null:k;drawNews();const b=get();if(!b)return;if(DIRECT&&full&&ch)grow(b.closest('.story'),ch);
@@ -665,7 +667,7 @@ $('list').onclick=e=>{
   const inf=e.target.closest('[data-info]');if(inf)return toggle(inf.dataset.info);
  const b=e.target.closest('[data-k]');if(b){const h=b.querySelector('strong'),u=h?.dataset.tu,keys=!e.clientX&&!e.clientY,cn=b.querySelector('.down')?.getBoundingClientRect(),row=cn&&e.clientY>Math.max(cn.top,h?h.getBoundingClientRect().top+22:0);if(!u||(keys?b.getAttribute('aria-expanded')!=='true':row))return toggle(b.dataset.k);opensAdd(byKey(b.dataset.k),2);openUrl(u,og)}
 };
-function mark(b,c=(tab===DG?S.digests[dig].news:tab===SV?kept:wideNews()).find(c=>key(c)===b.dataset.mark)){
+function mark(b,c=(tab===DG?S.digests[dig]?.news??[]:tab===SV?kept:wideNews()).find(c=>key(c)===b.dataset.mark)){
  if(!c)return;
  const old=savedOf(c),on=!old;
  S.saved=on?[c,...S.saved]:S.saved.filter(s=>s!==old);post({t:'save',u:key(old??c),on});
@@ -678,7 +680,8 @@ function mark(b,c=(tab===DG?S.digests[dig].news:tab===SV?kept:wideNews()).find(c
 // тло, погода й полум'я рухаються 10 секунд після відкриття чи наведення: безперервний рух коштує чверть ядра процесора
 let rest=0;const live=()=>{clearTimeout(rest);document.body.classList.add('live');rest=setTimeout(()=>document.body.classList.remove('live'),1e4)};
 document.addEventListener('pointerover',e=>{if(e.target.closest?.('#rail,#week,.story.hot,.map'))live()});live();
-function go(t){live();tab=t;hr=null;spot=kd=null;showHid=false;if(t===SV)kept=[...S.saved];lv=null;opened=null;shown=40;study();view('feed');drawNews();$('feed').scrollTop=0;enter($('list'))}
+function go(t){live();tab=t;sayOn=false;hr=null;spot=kd=null;showHid=false;if(t===SV)kept=[...S.saved];lv=null;opened=null;shown=40;study();view('feed');drawNews();$('feed').scrollTop=0;enter($('list'))}
+$('title').onclick=e=>{const dg=e.target.closest('[data-dg]');if(dg){sayOn=dg.dataset.dg==='1';opened=null;drawNews();$('feed').scrollTop=0;enter($('list'));$('title').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
 $('rail').onclick=e=>{const b=e.target.closest('[data-t]');if(b)go(b.dataset.t)};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){go(b.dataset.t);$('tabs').querySelector('[aria-pressed=true]').focus()}};
 $('legend').onclick=e=>{const b=e.target.closest('[data-l]');if(b){const l=+b.dataset.l;lv=lv===l?null:l;drawNews();enter($('list'));$('legend').querySelector(`[data-l="${l}"]`)?.focus()}};
@@ -899,7 +902,7 @@ function drawMap(){
 /* ---------- зв'язок із програмою ---------- */
 // куди веде натиснуте сповіщення
 function jump(m){
- endTale();endFilm();if(m.to==='digest'){tab=DG;dig=0;opened=null;view('feed');drawNews();$('feed').scrollTop=0;if(S.digests[0])tale(S.digests[0].news)}
+ endTale();endFilm();if(m.to==='digest'){tab=DG;sayOn=false;dig=0;opened=null;view('feed');drawNews();$('feed').scrollTop=0;if(S.digests[0])tale(S.digests[0].news)}
  else if(m.to==='q'){$('q').value=q=m.v;go('Усі')}
  else if(m.to==='cur'){sel=m.v;drawInfo()}
  else if(m.to==='card'){$('q').value=q='';go('Усі');const c=S.news.find(c=>c.items.some(i=>i.u===m.v));if(!c)return;opened=key(c);const at=()=>[...$('list').querySelectorAll('[data-k]')].find(x=>x.dataset.k===opened);drawNews();while(!at()&&$('more')){shown+=40;drawNews()}at()?.closest('.story').scrollIntoView({block:'start'})}

@@ -17,14 +17,21 @@ const model=(a,b)=>models[a+b]??=(async()=>{
  const list=new B.AlignedMemoryList();list.push_back(put(v,64));
  return new B.TranslationModel(a,b,CONFIG,put(m,256),put(l,64),list,null);
 })();
+/* Слова, які переклад через англійську губить: [мова, що шукати, чим замінити перед перекладом, що виправити після] */
+const HARD=[
+ ['pl',/(?<!\p{L})rozejm(?:u|owi|em|ie)?(?!\p{L})/giu,'zawieszenie broni',s=>s.replace(/(припинен)(ня|ню|ням|ні) (?:вогню|бойових дій)/giu,(m,a,e)=>(a[0]==='П'?'П':'п')+'еремир’'+{'ня':'я','ню':'ю','ням':'ям','ні':'ї'}[e.toLowerCase()])],
+ ['pl',/(?<!\p{L})(?:Królewiec|Królewca|Królewcowi|Królewcem|Królewcu)(?!\p{L})/gu,'Kaliningrad'],
+ ['pl',/(?<!\p{L})królewieck(?=i|a|ą|ie)/giu,'kaliningradzk'],
+];
 async function translate(from,text){
+ const fix=[];for(const [l,re,to,after] of HARD)if(l===from){const n=text.replace(re,m=>m[0]!==m[0].toLowerCase()?to[0].toUpperCase()+to.slice(1):to);if(n!==text){text=n;if(after)fix.push(after)}}
  const {B,service}=await start(),uk=await model('en','uk'),first=from==='en'?null:await model(from,'en');
  const q=new B.VectorString(),o=new B.VectorResponseOptions();let r;
  try{
   q.push_back(text);o.push_back({qualityScores:false,alignment:false,html:false});
   r=first?service.translateViaPivoting(first,uk,q,o):service.translate(uk,q,o);
   const s=r.get(0).getTranslatedText().trim();
-  return s.length>text.length*3+40?'':s; // зациклився на одному слові
+  return s.length>text.length*3+40?'':fix.reduce((a,f)=>f(a),s); // зациклився на одному слові
  }finally{q.delete();o.delete();r?.delete()}
 }
 let done=0;

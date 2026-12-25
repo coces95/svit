@@ -196,6 +196,7 @@ partial class Store
         Tastes = Load<List<Taste>>("taste.json") ?? [];
         Digests = Load<List<Digest>>("digest.json") ?? [];
         Saved = Load<List<Cluster>>("saved.json") ?? [];
+        Redo();
         HistMill = Load<SortedDictionary<string, Dictionary<string, double[]>>>("millennium.json") ?? [];
         histUah = Load<SortedDictionary<string, double[]>>("privat.json") ?? [];
         if (Load<Last>("last.json") is { } l)
@@ -242,6 +243,19 @@ partial class Store
         if (rates) _ = RefreshRates();
         if (sky) _ = RefreshWeather();
         if (hist) { _ = RefreshHistory(); _ = RefreshHistUah(); }
+    }
+
+    /// <summary>Старі переклади, у яких загубилося слово зі словничка (tr/worker.js), перекладемо ще раз</summary>
+    void Redo()
+    {
+        static bool Bad(string? from, string? uk) => from != null && uk is { Length: > 0 } &&
+            (Regex.IsMatch(from, @"(?i)\brozejm") && !Regex.IsMatch(uk, "(?i)перемир") || Regex.IsMatch(from, "Królew(iec|c)|królewieck") && !uk.Contains("Калінінград"));
+        foreach (var i in News.Concat(World).Concat(Digests.SelectMany(d => d.News).Concat(Saved).SelectMany(c => c.Items)))
+        {
+            if (Bad(i.T, i.Uk)) i.Uk = null;
+            if (Bad(i.D, i.Ud)) i.Ud = null;
+        }
+        foreach (var b in Texts.Values) if (Bad(b.B, b.Ub)) b.Ub = null;
     }
 
     static T? Load<T>(string name) where T : class

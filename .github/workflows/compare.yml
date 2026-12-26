@@ -1,0 +1,14 @@
+name: Порівняння перекладів
+on:
+  push: { branches: [translate-test] }
+permissions: { contents: read }
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install --quiet "transformers<5" ctranslate2 sentencepiece sacremoses
+      - run: python compare.py
+        env: { PYTHONIOENCODING: utf-8, PYTHONUNBUFFERED: '1' }
